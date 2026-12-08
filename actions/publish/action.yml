@@ -1,0 +1,34 @@
+name: Publish to distrobin
+description: Upload a build as a new version of a distrobin package
+inputs:
+  url:
+    description: Base URL of the distrobin API, e.g. https://releases.example.com/api
+    required: true
+  token:
+    description: Publish token of the package (store it as a secret)
+    required: true
+  tag:
+    description: Version tag
+    required: true
+  platform:
+    description: linux, windows, macos, android or ios
+    required: true
+  file:
+    description: Path of the file to upload
+    required: true
+  changelog:
+    description: Release notes
+    required: false
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # inputs go through env vars, never interpolated into the script
+      env:
+        DISTROBIN_URL: ${{ inputs.url }}
+        DISTROBIN_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        PLATFORM: ${{ inputs.platform }}
+        FILE: ${{ inputs.file }}
+        CHANGELOG: ${{ inputs.changelog }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/publish.sh"
