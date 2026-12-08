@@ -2,7 +2,6 @@ package auth
 
 import "github.com/jackc/pgx/v5/pgxpool"
 
-// Module reúne o que o auth expõe, já com as dependências injetadas.
 type Module struct {
 	Controller *Controller
 	Middleware *Middleware

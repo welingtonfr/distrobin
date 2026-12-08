@@ -45,7 +45,7 @@ func (s *Service) Find(ctx context.Context, packageID uuid.UUID) (Package, error
 	return s.store.Find(ctx, packageID)
 }
 
-func (s *Service) Create(ctx context.Context, name string, categoryID uuid.UUID) (Package, error) {
+func (s *Service) Create(ctx context.Context, name string, categoryID *uuid.UUID) (Package, error) {
 	p, err := newPackage(id.New(), name, categoryID)
 	if err != nil {
 		return p, err
@@ -56,7 +56,7 @@ func (s *Service) Create(ctx context.Context, name string, categoryID uuid.UUID)
 	return s.store.Find(ctx, p.ID)
 }
 
-func (s *Service) Update(ctx context.Context, packageID uuid.UUID, name string, categoryID uuid.UUID) (Package, error) {
+func (s *Service) Update(ctx context.Context, packageID uuid.UUID, name string, categoryID *uuid.UUID) (Package, error) {
 	p, err := newPackage(packageID, name, categoryID)
 	if err != nil {
 		return p, err
@@ -71,12 +71,12 @@ func (s *Service) Delete(ctx context.Context, packageID uuid.UUID) error {
 	return s.store.Delete(ctx, packageID)
 }
 
-func newPackage(packageID uuid.UUID, name string, categoryID uuid.UUID) (Package, error) {
+func newPackage(packageID uuid.UUID, name string, categoryID *uuid.UUID) (Package, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 100 {
 		return Package{}, ErrInvalidName
 	}
-	if categoryID == uuid.Nil() {
+	if categoryID != nil && *categoryID == uuid.Nil() {
 		return Package{}, ErrInvalidCategory
 	}
 	return Package{ID: packageID, Name: name, CategoryID: categoryID}, nil

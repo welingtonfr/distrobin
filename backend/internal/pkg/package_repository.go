@@ -43,12 +43,22 @@ func (s *PostgresStore) Find(ctx context.Context, packageID uuid.UUID) (Package,
 }
 
 // liveCategory trava a categoria para ela não ser apagada durante a escrita
-const liveCategory = `SELECT id FROM categories WHERE id = $3 AND deleted_at IS NULL FOR SHARE`
+const liveCategory = `SELECT id FROM categories WHERE id = $3::uuid AND deleted_at IS NULL FOR SHARE`
+
+const categoryAllowed = `($3::uuid IS NULL OR EXISTS (SELECT 1 FROM c))`
+
+func categoryParam(categoryID *uuid.UUID) *string {
+	if categoryID == nil {
+		return nil
+	}
+	value := categoryID.String()
+	return &value
+}
 
 func (s *PostgresStore) Create(ctx context.Context, p Package) error {
 	tag, err := s.pool.Exec(ctx, `WITH c AS (`+liveCategory+`)
-		INSERT INTO packages (id, name, category_id) SELECT $1::uuid, $2, id FROM c`,
-		p.ID.String(), p.Name, p.CategoryID.String())
+		INSERT INTO packages (id, name, category_id) SELECT $1::uuid, $2, $3::uuid WHERE `+categoryAllowed,
+		p.ID.String(), p.Name, categoryParam(p.CategoryID))
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidCategory
 	}
@@ -57,9 +67,9 @@ func (s *PostgresStore) Create(ctx context.Context, p Package) error {
 
 func (s *PostgresStore) Update(ctx context.Context, p Package) error {
 	tag, err := s.pool.Exec(ctx, `WITH c AS (`+liveCategory+`)
-		UPDATE packages SET name = $2, category_id = c.id, updated_at = now() FROM c
-		WHERE packages.id = $1 AND deleted_at IS NULL`,
-		p.ID.String(), p.Name, p.CategoryID.String())
+		UPDATE packages SET name = $2, category_id = $3::uuid, updated_at = now()
+		WHERE id = $1 AND deleted_at IS NULL AND `+categoryAllowed,
+		p.ID.String(), p.Name, categoryParam(p.CategoryID))
 	if err == nil && tag.RowsAffected() == 0 {
 		// nada mudou: ou o pacote não existe, ou a categoria não existe
 		if _, err := s.Find(ctx, p.ID); err != nil {
@@ -93,7 +103,8 @@ func (s *PostgresStore) SetLogo(ctx context.Context, packageID uuid.UUID, key st
 
 func scan(row pgx.CollectableRow) (Package, error) {
 	var p Package
-	var packageID, categoryID string
+	var packageID string
+	var categoryID *string
 	err := row.Scan(&packageID, &p.Name, &categoryID, &p.CreatedAt, &p.UpdatedAt, &p.LogoPath)
 	if err != nil {
 		return p, err
@@ -102,7 +113,11 @@ func scan(row pgx.CollectableRow) (Package, error) {
 		return p, err
 	}
 	p.HasLogo = p.LogoPath != ""
-	p.CategoryID, err = uuid.Parse(categoryID)
+	if categoryID == nil {
+		return p, nil
+	}
+	parsed, err := uuid.Parse(*categoryID)
+	p.CategoryID = &parsed
 	return p, err
 }
 

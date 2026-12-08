@@ -8,6 +8,8 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 - Role-based access, cookie sessions, soft deletes
 - Name, accent color and logo editable in the admin panel
 
+> **iOS:** distrobin stores and serves `.ipa` files, but downloading one on an iPhone does not install it. There is no over-the-air installation yet, so install it from a computer (Xcode or Apple Configurator) or with a sideloading tool, using a build signed for your devices. To distribute to external testers, use TestFlight.
+
 The interface is available in English (default) and Portuguese. It follows the browser language and can be changed on screen. To add a language, create a file in `web/src/i18n/locales` and register it in `web/src/i18n/index.ts`.
 
 API errors are JSON with a stable `code` and an English `message`, such as `{"code":"tag_taken","message":"this tag already exists for the package on this platform"}`. The interface translates them by `code`.
@@ -48,7 +50,7 @@ The Compose file includes a local S3 mock, so no cloud account is needed to try 
 
 ## Using it
 
-1. Create a category, then a package inside it.
+1. Create a package, optionally inside a category.
 2. Open the package and upload a version.
 3. Approve it so that guests can see and download it.
 4. Create more accounts under **Users**. They start as `guest`, and you can change their role on the same screen.
@@ -60,7 +62,7 @@ Nobody can change their own role, and only a `superadmin` can grant or remove `s
 | `guest` | See and download approved versions |
 | `tester` | Also see pending versions, upload, edit and approve them |
 | `admin` | Also manage categories and packages, delete, and create users |
-| `superadmin` | Also change the branding (**Configurações**) |
+| `superadmin` | Also change the branding (**Settings**) |
 
 ## Using AWS S3 or Cloudflare R2
 
@@ -91,7 +93,7 @@ For a deployment you need HTTPS and a reverse proxy that serves the built fronte
 
 ## Publishing from GitHub Actions
 
-1. As an admin, open the package and create a token under **Tokens de publicação**. It is shown only once.
+1. As an admin, open the package and create a token under **Publish tokens**. It is shown only once.
 2. Save it in your repository as the secret `DISTROBIN_TOKEN`.
 3. Add the step:
 
@@ -105,7 +107,7 @@ For a deployment you need HTTPS and a reverse proxy that serves the built fronte
     file: dist/app
 ```
 
-A token works for a single package and can only upload. Versions wait for approval unless the token was created with **Aprovar automaticamente**; treat such a token as production access. Re-running a failed job resumes the interrupted upload.
+A token works for a single package and can only upload. Versions wait for approval unless the token was created with **Approve automatically**; treat such a token as production access. Re-running a failed job resumes the interrupted upload.
 
 Both your instance and its S3 bucket must be reachable from the runner. Other CI systems can run `scripts/publish.sh` directly.
 

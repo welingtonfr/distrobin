@@ -93,7 +93,7 @@ export const en = {
     deleted: 'Package deleted',
     confirmDelete: 'Delete the package {{name}}?',
     category: 'Category',
-    createCategoryFirst: 'Create a category first.',
+    uncategorized: 'Uncategorized',
     search: 'Search packages',
     searchPlaceholder: 'Search…',
     noneFound: 'No packages found.',

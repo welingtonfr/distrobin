@@ -95,7 +95,7 @@ export const ptBR: typeof en = {
     deleted: 'Pacote apagado',
     confirmDelete: 'Apagar o pacote {{name}}?',
     category: 'Categoria',
-    createCategoryFirst: 'Crie uma categoria antes.',
+    uncategorized: 'Sem categoria',
     search: 'Buscar pacote',
     searchPlaceholder: 'Buscar…',
     noneFound: 'Nenhum pacote encontrado.',

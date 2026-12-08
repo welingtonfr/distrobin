@@ -8,11 +8,14 @@ import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
 import type { Package } from '../api'
 
+const noCategory = 'none'
+
 export function PackageForm({ trigger, current }: { trigger: ReactNode; current?: Package }) {
   const { t } = useTranslation()
   const categories = useCategories()
   const save = useAction((data: FormData) => {
-    const json = Object.fromEntries(data)
+    const categoryId = data.get('categoryId')
+    const json = { name: data.get('name'), categoryId: categoryId === noCategory ? null : categoryId }
     return current ? api.put(`packages/${current.id}`, { json }) : api.post('packages', { json })
   }, t('packages.saved'))
 
@@ -26,19 +29,17 @@ export function PackageForm({ trigger, current }: { trigger: ReactNode; current?
       <Field label={t('common.name')} name="name" defaultValue={current?.name} maxLength={100} required />
       <div className="space-y-2">
         <Label htmlFor="categoryId">{t('packages.category')}</Label>
-        <Select name="categoryId" defaultValue={current?.categoryId} required>
+        <Select name="categoryId" defaultValue={current?.categoryId ?? noCategory}>
           <SelectTrigger id="categoryId" className="w-full">
-            <SelectValue placeholder={t('common.choose')} />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={noCategory}>{t('packages.uncategorized')}</SelectItem>
             {categories.data?.map((c) => (
               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>
-        {categories.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('packages.createCategoryFirst')}</p>
-        )}
       </div>
     </FormDialog>
   )

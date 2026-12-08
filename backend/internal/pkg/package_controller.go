@@ -20,8 +20,8 @@ func NewController(service *Service) *Controller {
 }
 
 type input struct {
-	Name       string    `json:"name"`
-	CategoryID uuid.UUID `json:"categoryId"`
+	Name       string     `json:"name"`
+	CategoryID *uuid.UUID `json:"categoryId"`
 }
 
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
