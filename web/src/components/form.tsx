@@ -27,7 +27,7 @@ type FormDialogProps = {
 export function FormDialog({ title, trigger, submitLabel = 'Salvar', pending, onSubmit, children }: FormDialogProps) {
   const [open, setOpen] = useState(false)
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => (next || !pending) && setOpen(next)}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>

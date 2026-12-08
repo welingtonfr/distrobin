@@ -91,6 +91,26 @@ cd web && pnpm build && pnpm lint
 
 For a deployment you need HTTPS and a reverse proxy that serves the built frontend (`web/dist`), forwards `/api/*` to the backend without the `/api` prefix, and falls back to `index.html` for other paths.
 
+## Publishing from GitHub Actions
+
+1. As an admin, open the package and create a token under **Tokens de publicação**. It is shown only once.
+2. Save it in your repository as the secret `DISTROBIN_TOKEN`.
+3. Add the step:
+
+```yaml
+- uses: welingtonfr/distrobin/actions/publish@master
+  with:
+    url: https://releases.example.com/api
+    token: ${{ secrets.DISTROBIN_TOKEN }}
+    tag: ${{ github.ref_name }}
+    platform: linux
+    file: dist/app
+```
+
+A token works for a single package and can only upload. Versions wait for approval unless the token was created with **Aprovar automaticamente**; treat such a token as production access. Re-running a failed job resumes the interrupted upload.
+
+Both your instance and its S3 bucket must be reachable from the runner. Other CI systems can run `scripts/publish.sh` directly.
+
 ## License
 
 [MIT](LICENSE)

@@ -30,6 +30,7 @@ type Version struct {
 	UploadedBy  uuid.UUID         `json:"uploadedBy"`
 	PackageID   uuid.UUID         `json:"packageId"`
 	Status      Status            `json:"status"`
+	TokenID     string            `json:"tokenId,omitempty"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
 }

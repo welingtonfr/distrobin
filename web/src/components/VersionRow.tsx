@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api, canTest, isAdmin, platforms, type Status, type Version } from '../api'
 import { useAction, useUser } from '../hooks'
 import { Field, FormDialog } from './form'
+import { PlatformIcon } from './PlatformIcon'
 
 const statusLabel: Record<Status, string> = {
   uploading: 'Envio incompleto',
@@ -39,7 +40,10 @@ export function VersionRow({ version }: { version: Version }) {
     <article className="grid gap-4 border-b py-6 sm:grid-cols-[12rem_1fr]">
       <div className="space-y-2 font-mono">
         <h2 className="text-2xl font-semibold break-all">{version.tag}</h2>
-        <p className="text-xs text-muted-foreground uppercase">{platforms[version.platform]}</p>
+        <p className="flex items-center gap-2 text-xs text-muted-foreground uppercase">
+          <PlatformIcon platform={version.platform} />
+          {platforms[version.platform]}
+        </p>
         <p className="flex items-center gap-2 text-xs uppercase">
           <span aria-hidden className={`size-2.5 ${statusColor[version.status]}`} />
           {statusLabel[version.status]}

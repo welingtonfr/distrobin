@@ -11,6 +11,7 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
+	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
 var (
@@ -34,6 +35,8 @@ type Store interface {
 	Update(ctx context.Context, v Version) error
 	UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error
 	MarkUploaded(ctx context.Context, versionID uuid.UUID, storagePath string) error
+	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, tag string) (Version, error)
+	Resume(ctx context.Context, v Version) error
 	Delete(ctx context.Context, versionID uuid.UUID) error
 }
 
@@ -57,7 +60,6 @@ func (s *Service) List(ctx context.Context, packageID uuid.UUID, onlyApproved bo
 	return s.store.List(ctx, packageID, onlyApproved)
 }
 
-// Find esconde (como inexistente) o que ainda não foi aprovado quando onlyApproved.
 func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err == nil && onlyApproved && v.Status != Approved {
@@ -66,11 +68,9 @@ func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bo
 	return v, err
 }
 
-// Create registra a versão e devolve o link para o envio do arquivo.
 func (s *Service) Create(ctx context.Context, v Version) (Version, string, error) {
 	v.Tag = strings.TrimSpace(v.Tag)
-	// o nome vem do cliente: descarta qualquer caminho, com / ou \
-	v.Filename = path.Base(strings.ReplaceAll(v.Filename, `\`, "/"))
+	v.Filename = cleanName(v.Filename)
 	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() ||
 		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
 		return Version{}, "", ErrInvalidInput
@@ -89,7 +89,6 @@ func (s *Service) Create(ctx context.Context, v Version) (Version, string, error
 	return v, link, err
 }
 
-// Complete move o arquivo para uma chave que o link de envio não alcança.
 func (s *Service) Complete(ctx context.Context, versionID uuid.UUID) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
@@ -98,7 +97,6 @@ func (s *Service) Complete(ctx context.Context, versionID uuid.UUID) (Version, e
 	if v.Status != Uploading {
 		return Version{}, ErrInvalidTransition
 	}
-	// chave nova a cada tentativa: uma confirmação concorrente não sobrescreve a vencedora
 	final := "versions/" + v.ID.String() + "/" + id.New().String() + "/" + v.Filename
 	size, err := s.files.Copy(ctx, v.StoragePath, final)
 	if errors.Is(err, storage.ErrNotFound) {
@@ -151,7 +149,6 @@ func (s *Service) SetStatus(ctx context.Context, versionID uuid.UUID, next Statu
 	return s.store.Find(ctx, versionID)
 }
 
-// Delete é um soft delete, por isso o arquivo continua no bucket.
 func (s *Service) Delete(ctx context.Context, versionID uuid.UUID) error {
 	return s.store.Delete(ctx, versionID)
 }
@@ -167,11 +164,14 @@ func (s *Service) DownloadURL(ctx context.Context, versionID uuid.UUID, onlyAppr
 	return s.files.DownloadURL(ctx, v.StoragePath, v.Filename)
 }
 
-// shortcut: falha ao remover só vai para o log, limpar órfãos no bucket se começarem a aparecer
 func (s *Service) removeFile(ctx context.Context, key string) {
 	if err := s.files.Remove(context.WithoutCancel(ctx), key); err != nil {
 		log.Printf("remover %s: %v", key, err)
 	}
+}
+
+func cleanName(name string) string {
+	return path.Base(strings.ReplaceAll(name, `\`, "/"))
 }
 
 func validText(tag, changelog string) bool {

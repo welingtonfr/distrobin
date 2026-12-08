@@ -5,6 +5,7 @@ import { api, canTest, errorMessage, isAdmin, type Version } from '../api'
 import { LogoForm, PackageLogo } from '../components/PackageLogo'
 import { PackageForm } from '../components/PackageForm'
 import { FormDialog } from '../components/form'
+import { PublishTokens } from '../components/PublishTokens'
 import { UploadForm } from '../components/UploadForm'
 import { VersionRow } from '../components/VersionRow'
 import { useAction, usePackages, useUser } from '../hooks'
@@ -55,6 +56,7 @@ export function PackagePage() {
           {versions.data.map((v) => <VersionRow key={v.id} version={v} />)}
         </div>
       )}
+      {isAdmin(user) && <PublishTokens packageId={packageId} />}
     </>
   )
 }

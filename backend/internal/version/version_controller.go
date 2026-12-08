@@ -46,7 +46,6 @@ func (c *Controller) Find(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, v)
 }
 
-// Create devolve a versão e o uploadUrl; o cliente faz PUT do arquivo nele e chama Complete.
 func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	packageID, ok := pathID(w, r)
 	if !ok {

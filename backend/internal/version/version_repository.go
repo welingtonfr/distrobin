@@ -3,12 +3,14 @@ package version
 import (
 	"context"
 	"errors"
+	"strings"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/welingtonfr/distrobin/internal/core/db"
+	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
 type PostgresStore struct {
@@ -20,7 +22,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 const selectVersion = `SELECT id::text, tag, platform, filename, changelog, storage_path,
-	uploaded_by::text, package_id::text, status, created_at, updated_at FROM versions`
+	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, '') FROM versions`
 
 // shortcut: lista sem paginação, paginar se um pacote passar de algumas centenas de versões
 func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error) {
@@ -48,10 +50,10 @@ func (s *PostgresStore) Find(ctx context.Context, versionID uuid.UUID) (Version,
 
 func (s *PostgresStore) Create(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `WITH p AS (SELECT id FROM packages WHERE id = $8 AND deleted_at IS NULL FOR SHARE)
-		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status)
-		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9 FROM p`,
+		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status, token_id)
+		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9, NULLIF($10, '')::uuid FROM p`,
 		v.ID.String(), v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
-		v.UploadedBy.String(), v.PackageID.String(), string(v.Status))
+		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.TokenID)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidPackage
 	}
@@ -94,11 +96,36 @@ func (s *PostgresStore) Delete(ctx context.Context, versionID uuid.UUID) error {
 	return err
 }
 
+func (s *PostgresStore) FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, tag string) (Version, error) {
+	rows, err := s.pool.Query(ctx,
+		selectVersion+` WHERE package_id = $1 AND platform = $2 AND tag = $3 AND deleted_at IS NULL`,
+		packageID.String(), string(p), strings.TrimSpace(tag))
+	if err != nil {
+		return Version{}, err
+	}
+	v, err := pgx.CollectExactlyOneRow(rows, scan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, ErrNotFound
+	}
+	return v, err
+}
+
+func (s *PostgresStore) Resume(ctx context.Context, v Version) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET storage_path = $2, filename = $3, changelog = $4,
+		token_id = $5::uuid, uploaded_by = $6::uuid, updated_at = now()
+		WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
+		v.ID.String(), v.StoragePath, v.Filename, v.Changelog, v.TokenID, v.UploadedBy.String())
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrInvalidTransition
+	}
+	return err
+}
+
 func scan(row pgx.CollectableRow) (Version, error) {
 	var v Version
 	var versionID, uploadedBy, packageID string
 	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
-		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt)
+		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.TokenID)
 	if err != nil {
 		return v, err
 	}

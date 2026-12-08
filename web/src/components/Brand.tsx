@@ -16,9 +16,14 @@ export function Brand({ large = false }: { large?: boolean }) {
     )
   }
   return (
-    <span>
-      {name}
-      <span className="text-primary">/</span>
+    <span className="flex items-center gap-[0.4em]">
+      <span aria-hidden className="grid size-[1.3em] shrink-0 place-items-center bg-primary leading-none text-primary-foreground">
+        {name.charAt(0).toLowerCase()}
+      </span>
+      <span>
+        {name}
+        <span className="text-primary">/</span>
+      </span>
     </span>
   )
 }

@@ -51,16 +51,38 @@ export async function uploadBrandLogo(file: File) {
   await api.post('settings/logo/complete')
 }
 
+export type PublishToken = {
+  id: string
+  name: string
+  autoApprove: boolean
+  expiresAt: string
+  lastUsedAt: string | null
+}
+
+function putWithProgress(url: string, file: File, onProgress: (percent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    const fail = () => reject(new Error('O envio do arquivo para o armazenamento falhou.'))
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
+    }
+    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : fail())
+    request.onerror = fail
+    request.onabort = fail
+    request.open('PUT', url)
+    request.send(file)
+  })
+}
+
 export async function uploadVersion(
   packageId: string,
   input: { tag: string; platform: string; changelog: string },
   file: File,
+  onProgress: (percent: number) => void,
 ) {
   const { version, uploadUrl } = await api
     .post(`packages/${packageId}/versions`, { json: { ...input, filename: file.name } })
     .json<{ version: Version; uploadUrl: string }>()
-  // direto para o bucket, fora do ky: sem prefixo, sem cookie e sem timeout
-  const sent = await fetch(uploadUrl, { method: 'PUT', body: file })
-  if (!sent.ok) throw new Error('O envio do arquivo para o armazenamento falhou.')
+  await putWithProgress(uploadUrl, file, onProgress)
   await api.post(`versions/${version.id}/complete`, { timeout: false })
 }
