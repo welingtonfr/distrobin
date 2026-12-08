@@ -3,12 +3,12 @@ package settings
 
 import (
 	"context"
-	"errors"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/logo"
 )
@@ -23,8 +23,8 @@ type Settings struct {
 }
 
 var (
-	ErrInvalidInput = errors.New("o nome vai até 40 caracteres e a cor deve ser no formato #RRGGBB")
-	ErrNoLogo       = errors.New("nenhum logo configurado")
+	ErrInvalidInput = failure.New("invalid_settings", "the name can have up to 40 characters and the color must be in the #RRGGBB format")
+	ErrNoLogo       = failure.New("no_logo", "no logo configured")
 )
 
 // só hexadecimal: o valor vira CSS no navegador de todo mundo

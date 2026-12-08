@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -24,7 +25,8 @@ type FormDialogProps = {
 }
 
 /** Dialog com formulário: fecha só se a ação der certo. Sem campos, vira confirmação. */
-export function FormDialog({ title, trigger, submitLabel = 'Salvar', pending, onSubmit, children }: FormDialogProps) {
+export function FormDialog({ title, trigger, submitLabel, pending, onSubmit, children }: FormDialogProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={(next) => (next || !pending) && setOpen(next)}>
@@ -46,7 +48,7 @@ export function FormDialog({ title, trigger, submitLabel = 'Salvar', pending, on
         >
           {children}
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? 'Aguarde…' : submitLabel}
+            {pending ? t('common.wait') : (submitLabel ?? t('common.save'))}
           </Button>
         </form>
       </DialogContent>

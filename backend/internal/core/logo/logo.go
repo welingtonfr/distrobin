@@ -7,14 +7,15 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
 )
 
 const MaxSize = 1 << 20
 
 var (
-	ErrNoFile  = errors.New("envie a imagem antes de confirmar")
-	ErrInvalid = errors.New("o logo deve ser PNG, JPEG ou WebP de até 1 MB")
+	ErrNoFile  = failure.New("logo_missing", "upload the image before confirming")
+	ErrInvalid = failure.New("invalid_logo", "the logo must be PNG, JPEG or WebP up to 1 MB")
 )
 
 type Files interface {

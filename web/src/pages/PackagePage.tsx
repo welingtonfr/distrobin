@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { VersionRow } from '../components/VersionRow'
 import { useAction, usePackages, useUser } from '../hooks'
 
 export function PackagePage() {
+  const { t } = useTranslation()
   const { packageId = '' } = useParams()
   const user = useUser()
   const navigate = useNavigate()
@@ -22,11 +24,11 @@ export function PackagePage() {
   const remove = useAction(async () => {
     await api.delete(`packages/${packageId}`)
     navigate('/')
-  }, 'Pacote apagado')
+  }, t('packages.deleted'))
 
   const current = packages.data?.find((p) => p.id === packageId)
-  if (packages.isPending) return <p className="text-muted-foreground">Carregando…</p>
-  if (!current) return <p>Pacote não encontrado.</p>
+  if (packages.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>
+  if (!current) return <p>{t('packages.notFound')}</p>
 
   return (
     <>
@@ -37,20 +39,20 @@ export function PackagePage() {
         {isAdmin(user) && (
           <>
             <LogoForm packageId={packageId} />
-            <PackageForm current={current} trigger={<Button variant="outline">Editar</Button>} />
+            <PackageForm current={current} trigger={<Button variant="outline">{t('common.edit')}</Button>} />
             <FormDialog
-              title={`Apagar o pacote ${current.name}?`}
-              submitLabel="Apagar"
-              trigger={<Button variant="destructive">Apagar</Button>}
+              title={t('packages.confirmDelete', { name: current.name })}
+              submitLabel={t('common.delete')}
+              trigger={<Button variant="destructive">{t('common.delete')}</Button>}
               pending={remove.isPending}
               onSubmit={() => remove.mutateAsync(undefined)}
             />
           </>
         )}
       </div>
-      {versions.isPending && <p className="text-muted-foreground">Carregando…</p>}
+      {versions.isPending && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {versions.isError && <p className="text-destructive">{errorMessage(versions.error)}</p>}
-      {versions.data?.length === 0 && <p className="text-muted-foreground">Nenhuma versão disponível.</p>}
+      {versions.data?.length === 0 && <p className="text-muted-foreground">{t('versions.empty')}</p>}
       {!!versions.data?.length && (
         <div className="border-t-2 border-foreground">
           {versions.data.map((v) => <VersionRow key={v.id} version={v} />)}

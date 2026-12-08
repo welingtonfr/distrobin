@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,11 +15,12 @@ import { useAction } from "../hooks";
 import { Field, FormDialog } from "./form";
 
 export function UploadForm({ packageId }: { packageId: string }) {
+  const { t } = useTranslation()
   const [percent, setPercent] = useState<number | null>(null);
   const upload = useAction((data: FormData) => {
     const file = data.get("file") as File;
     if (file.size > 500 * 1024 * 1024)
-      throw new Error("O arquivo passa de 500 MB.");
+      throw new Error(t("versions.tooLarge"));
     const text = (name: string) => String(data.get(name) ?? "");
     setPercent(0);
     return uploadVersion(
@@ -31,13 +33,13 @@ export function UploadForm({ packageId }: { packageId: string }) {
       file,
       setPercent,
     ).finally(() => setPercent(null));
-  }, "Versão enviada, aguardando aprovação");
+  }, t("versions.uploaded"));
 
   return (
     <FormDialog
-      title="Enviar versão"
-      submitLabel="Enviar"
-      trigger={<Button>Enviar versão</Button>}
+      title={t("versions.upload")}
+      submitLabel={t("common.send")}
+      trigger={<Button>{t("versions.upload")}</Button>}
       pending={upload.isPending}
       onSubmit={upload.mutateAsync}
     >
@@ -49,10 +51,10 @@ export function UploadForm({ packageId }: { packageId: string }) {
         required
       />
       <div className="space-y-2">
-        <Label htmlFor="platform">Plataforma</Label>
+        <Label htmlFor="platform">{t("versions.platform")}</Label>
         <Select name="platform" required>
           <SelectTrigger id="platform" className="w-full">
-            <SelectValue placeholder="Escolha" />
+            <SelectValue placeholder={t("common.choose")} />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(platforms).map(([value, label]) => (
@@ -67,17 +69,17 @@ export function UploadForm({ packageId }: { packageId: string }) {
         <Label htmlFor="changelog">Changelog</Label>
         <Textarea id="changelog" name="changelog" maxLength={10000} />
       </div>
-      <Field label="Arquivo" name="file" type="file" required />
+      <Field label={t("versions.file")} name="file" type="file" required />
       {percent !== null && (
         <div className="space-y-1">
           <progress
-            aria-label="Progresso do envio"
+            aria-label={t("versions.progress")}
             max={100}
             value={percent}
             className="h-2 w-full appearance-none bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
           />
           <p role="status" className="font-mono text-xs text-muted-foreground">
-            {percent < 100 ? `Enviando… ${percent}%` : "Finalizando…"}
+            {percent < 100 ? t("versions.uploading", { percent }) : t("versions.finishing")}
           </p>
         </div>
       )}

@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/id"
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 	"github.com/welingtonfr/distrobin/internal/platform"
@@ -54,7 +55,7 @@ func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t to
 func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 	t, ok := token.Current(r.Context())
 	if !ok {
-		http.Error(w, "não autenticado", http.StatusUnauthorized)
+		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -85,7 +86,7 @@ func (c *Controller) PublishComplete(w http.ResponseWriter, r *http.Request) {
 	}
 	t, ok := token.Current(r.Context())
 	if !ok {
-		http.Error(w, "não autenticado", http.StatusUnauthorized)
+		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
 	}
 	v, err := c.service.CompletePublish(r.Context(), versionID, t)

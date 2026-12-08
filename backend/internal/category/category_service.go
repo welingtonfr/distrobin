@@ -2,20 +2,20 @@ package category
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"unicode/utf8"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 )
 
 var (
-	ErrInvalidName  = errors.New("o nome deve ter de 1 a 100 caracteres")
-	ErrInvalidOrder = errors.New("a ordem deve ser um número de 0 a 9999")
-	ErrNameTaken    = errors.New("já existe uma categoria com esse nome")
-	ErrNotFound     = errors.New("categoria não encontrada")
-	ErrInUse        = errors.New("a categoria ainda tem pacotes")
+	ErrInvalidName  = failure.New("invalid_name", "the name must have 1 to 100 characters")
+	ErrInvalidOrder = failure.New("invalid_order", "the order must be a number from 0 to 9999")
+	ErrNameTaken    = failure.New("category_name_taken", "a category with this name already exists")
+	ErrNotFound     = failure.New("category_not_found", "category not found")
+	ErrInUse        = failure.New("category_in_use", "the category still has packages")
 )
 
 type Store interface {

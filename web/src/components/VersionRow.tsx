@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -5,14 +6,6 @@ import { api, canTest, isAdmin, platforms, type Status, type Version } from '../
 import { useAction, useUser } from '../hooks'
 import { Field, FormDialog } from './form'
 import { PlatformIcon } from './PlatformIcon'
-
-const statusLabel: Record<Status, string> = {
-  uploading: 'Envio incompleto',
-  waiting: 'Aguardando',
-  approved: 'Aprovada',
-  refused: 'Recusada',
-  expired: 'Expirada',
-}
 
 const statusColor: Record<Status, string> = {
   uploading: 'bg-muted-foreground',
@@ -23,18 +16,19 @@ const statusColor: Record<Status, string> = {
 }
 
 // espelha as transições da API (version.go)
-const actions: Partial<Record<Status, [Status, string][]>> = {
-  waiting: [['approved', 'Aprovar'], ['refused', 'Recusar']],
-  approved: [['expired', 'Expirar']],
+const actions: Partial<Record<Status, [Status, 'approve' | 'refuse' | 'expire'][]>> = {
+  waiting: [['approved', 'approve'], ['refused', 'refuse']],
+  approved: [['expired', 'expire']],
 }
 
 export function VersionRow({ version }: { version: Version }) {
+  const { t } = useTranslation()
   const user = useUser()
   const url = `versions/${version.id}`
-  const setStatus = useAction((status: Status) => api.patch(`${url}/status`, { json: { status } }), 'Status atualizado')
-  const complete = useAction(() => api.post(`${url}/complete`, { timeout: false }), 'Envio confirmado')
-  const edit = useAction((data: FormData) => api.put(url, { json: Object.fromEntries(data) }), 'Versão salva')
-  const remove = useAction(() => api.delete(url), 'Versão apagada')
+  const setStatus = useAction((status: Status) => api.patch(`${url}/status`, { json: { status } }), t('versions.statusUpdated'))
+  const complete = useAction(() => api.post(`${url}/complete`, { timeout: false }), t('versions.uploadConfirmed'))
+  const edit = useAction((data: FormData) => api.put(url, { json: Object.fromEntries(data) }), t('versions.saved'))
+  const remove = useAction(() => api.delete(url), t('versions.deleted'))
 
   return (
     <article className="grid gap-4 border-b py-6 sm:grid-cols-[12rem_1fr]">
@@ -46,7 +40,7 @@ export function VersionRow({ version }: { version: Version }) {
         </p>
         <p className="flex items-center gap-2 text-xs uppercase">
           <span aria-hidden className={`size-2.5 ${statusColor[version.status]}`} />
-          {statusLabel[version.status]}
+          {t(`versions.status.${version.status}`)}
         </p>
       </div>
       <div className="min-w-0 space-y-3">
@@ -55,24 +49,24 @@ export function VersionRow({ version }: { version: Version }) {
         <div className="flex flex-wrap gap-2">
           {version.status !== 'uploading' && (
             <Button size="sm" asChild>
-              <a href={`/api/${url}/download`}>Baixar</a>
+              <a href={`/api/${url}/download`}>{t('versions.download')}</a>
             </Button>
           )}
           {canTest(user) && (
             <>
               {version.status === 'uploading' && (
                 <Button size="sm" variant="outline" disabled={complete.isPending} onClick={() => complete.mutate(undefined)}>
-                  Confirmar envio
+                  {t('versions.confirmUpload')}
                 </Button>
               )}
-              {actions[version.status]?.map(([status, label]) => (
+              {actions[version.status]?.map(([status, action]) => (
                 <Button key={status} size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate(status)}>
-                  {label}
+                  {t(`versions.action.${action}`)}
                 </Button>
               ))}
               <FormDialog
-                title="Editar versão"
-                trigger={<Button size="sm" variant="ghost">Editar</Button>}
+                title={t('versions.edit')}
+                trigger={<Button size="sm" variant="ghost">{t('common.edit')}</Button>}
                 pending={edit.isPending}
                 onSubmit={edit.mutateAsync}
               >
@@ -86,9 +80,9 @@ export function VersionRow({ version }: { version: Version }) {
           )}
           {isAdmin(user) && (
             <FormDialog
-              title={`Apagar a versão ${version.tag}?`}
-              submitLabel="Apagar"
-              trigger={<Button size="sm" variant="destructive">Apagar</Button>}
+              title={t('versions.confirmDelete', { tag: version.tag })}
+              submitLabel={t('common.delete')}
+              trigger={<Button size="sm" variant="destructive">{t('common.delete')}</Button>}
               pending={remove.isPending}
               onSubmit={() => remove.mutateAsync(undefined)}
             />

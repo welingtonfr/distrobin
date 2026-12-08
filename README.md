@@ -8,7 +8,9 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 - Role-based access, cookie sessions, soft deletes
 - Name, accent color and logo editable in the admin panel
 
-> The user interface and API error messages are currently in Portuguese.
+The interface is available in English (default) and Portuguese. It follows the browser language and can be changed on screen. To add a language, create a file in `web/src/i18n/locales` and register it in `web/src/i18n/index.ts`.
+
+API errors are JSON with a stable `code` and an English `message`, such as `{"code":"tag_taken","message":"this tag already exists for the package on this platform"}`. The interface translates them by `code`.
 
 ## Stack
 

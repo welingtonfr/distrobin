@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/auth"
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 )
@@ -64,7 +65,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	user, ok := auth.CurrentUser(r.Context())
 	if !ok {
-		http.Error(w, "não autenticado", http.StatusUnauthorized)
+		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -114,10 +115,10 @@ func fail(w http.ResponseWriter, err error) {
 		ErrNotFound:       http.StatusNotFound,
 	} {
 		if errors.Is(err, target) {
-			http.Error(w, target.Error(), status)
+			failure.Write(w, status, target)
 			return
 		}
 	}
 	log.Printf("token: %v", err)
-	http.Error(w, "erro interno", http.StatusInternalServerError)
+	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

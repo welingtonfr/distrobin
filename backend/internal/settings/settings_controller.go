@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/logo"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
@@ -79,10 +80,10 @@ func fail(w http.ResponseWriter, err error) {
 		ErrNoLogo:       http.StatusNotFound,
 	} {
 		if errors.Is(err, target) {
-			http.Error(w, target.Error(), status)
+			failure.Write(w, status, target)
 			return
 		}
 	}
 	log.Printf("configurações: %v", err)
-	http.Error(w, "erro interno", http.StatusInternalServerError)
+	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

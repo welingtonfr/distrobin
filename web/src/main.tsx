@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { errorMessage } from './api'
 import App from './App'
+import './i18n'
 import './index.css'
 
 // sessão expirada em qualquer chamada volta para o login

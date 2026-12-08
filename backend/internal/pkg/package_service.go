@@ -2,20 +2,20 @@ package pkg
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"unicode/utf8"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 )
 
 var (
-	ErrInvalidName     = errors.New("o nome deve ter de 1 a 100 caracteres")
-	ErrInvalidCategory = errors.New("categoria inexistente")
-	ErrNameTaken       = errors.New("já existe um pacote com esse nome")
-	ErrNotFound        = errors.New("pacote não encontrado")
-	ErrInUse           = errors.New("o pacote ainda tem versões")
+	ErrInvalidName     = failure.New("invalid_name", "the name must have 1 to 100 characters")
+	ErrInvalidCategory = failure.New("unknown_category", "category does not exist")
+	ErrNameTaken       = failure.New("package_name_taken", "a package with this name already exists")
+	ErrNotFound        = failure.New("package_not_found", "package not found")
+	ErrInUse           = failure.New("package_in_use", "the package still has versions")
 )
 
 // Store: Create e Update devolvem ErrNameTaken e ErrInvalidCategory; Find, Update e Delete devolvem ErrNotFound.

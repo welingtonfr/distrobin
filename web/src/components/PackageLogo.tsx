@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { logoUrl, uploadLogo, type Package } from '../api'
 import { useAction } from '../hooks'
@@ -9,16 +10,17 @@ export function PackageLogo({ of }: { of: Package }) {
 }
 
 export function LogoForm({ packageId }: { packageId: string }) {
-  const upload = useAction((data: FormData) => uploadLogo(packageId, data.get('logo') as File), 'Logo atualizado')
+  const { t } = useTranslation()
+  const upload = useAction((data: FormData) => uploadLogo(packageId, data.get('logo') as File), t('logo.updated'))
   return (
     <FormDialog
-      title="Logo do pacote"
-      submitLabel="Enviar"
-      trigger={<Button variant="outline">Logo</Button>}
+      title={t('logo.title')}
+      submitLabel={t('common.send')}
+      trigger={<Button variant="outline">{t('logo.button')}</Button>}
       pending={upload.isPending}
       onSubmit={upload.mutateAsync}
     >
-      <Field label="Imagem (PNG, JPEG ou WebP, até 1 MB)" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
+      <Field label={t('logo.image')} name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
     </FormDialog>
   )
 }

@@ -11,15 +11,16 @@ import (
 	"github.com/alexedwards/argon2id"
 	"github.com/golang-jwt/jwt/v5"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 )
 
 var (
-	ErrInvalidInput       = errors.New("nome, e-mail ou senha inválidos (senha de 8 a 128 caracteres)")
-	ErrInvalidCredentials = errors.New("e-mail ou senha incorretos")
-	ErrEmailTaken         = errors.New("e-mail já cadastrado")
-	ErrUserNotFound       = errors.New("usuário não encontrado")
-	ErrUnauthenticated    = errors.New("não autenticado")
+	ErrInvalidInput       = failure.New("invalid_user", "invalid name, email or password (password of 8 to 128 characters)")
+	ErrInvalidCredentials = failure.New("invalid_credentials", "incorrect email or password")
+	ErrEmailTaken         = failure.New("email_taken", "email already registered")
+	ErrUserNotFound       = failure.New("user_not_found", "user not found")
+	ErrUnauthenticated    = failure.Unauthenticated
 )
 
 type UserStore interface {

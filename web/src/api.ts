@@ -1,4 +1,6 @@
 import ky, { isHTTPError } from 'ky'
+import i18n from './i18n'
+import type { en } from './i18n/locales/en'
 
 export type Role = 'guest' | 'tester' | 'admin' | 'superadmin'
 export type User = { id: string; name: string; email: string; role: Role }
@@ -24,12 +26,17 @@ export const api = ky.create({ prefix: '/api', retry: 0 })
 export const canTest = (user: User) => user.role !== 'guest'
 export const isAdmin = (user: User) => user.role === 'admin' || user.role === 'superadmin'
 
+type ApiError = { code: keyof typeof en.errors; message: string }
+
+const isApiError = (data: unknown): data is ApiError =>
+  typeof data === 'object' && data !== null && 'code' in data && 'message' in data
+
 export function errorMessage(error: unknown) {
-  // a API responde os erros em texto puro, já em português
-  if (isHTTPError(error) && typeof error.data === 'string' && error.response.status < 500) {
-    return error.data.trim()
+  if (isHTTPError(error)) {
+    if (!isApiError(error.data)) return i18n.t('errors.internal_error')
+    return i18n.t(`errors.${error.data.code}`, { defaultValue: error.data.message })
   }
-  return error instanceof Error && !isHTTPError(error) ? error.message : 'Algo deu errado. Tente de novo.'
+  return error instanceof Error ? error.message : i18n.t('errors.internal_error')
 }
 
 // updatedAt na URL faz o navegador buscar de novo quando o logo muda
@@ -38,7 +45,7 @@ export const logoUrl = (p: Package) => `/api/packages/${p.id}/logo?v=${encodeURI
 export async function uploadLogo(packageId: string, file: File) {
   const { uploadUrl } = await api.post(`packages/${packageId}/logo/upload`).json<{ uploadUrl: string }>()
   const sent = await fetch(uploadUrl, { method: 'PUT', body: file })
-  if (!sent.ok) throw new Error('O envio da imagem para o armazenamento falhou.')
+  if (!sent.ok) throw new Error(i18n.t('logo.uploadFailed'))
   await api.post(`packages/${packageId}/logo/complete`)
 }
 
@@ -47,7 +54,7 @@ export type Settings = { name: string; color: string; hasLogo: boolean; updatedA
 export async function uploadBrandLogo(file: File) {
   const { uploadUrl } = await api.post('settings/logo/upload').json<{ uploadUrl: string }>()
   const sent = await fetch(uploadUrl, { method: 'PUT', body: file })
-  if (!sent.ok) throw new Error('O envio da imagem para o armazenamento falhou.')
+  if (!sent.ok) throw new Error(i18n.t('logo.uploadFailed'))
   await api.post('settings/logo/complete')
 }
 
@@ -62,7 +69,7 @@ export type PublishToken = {
 function putWithProgress(url: string, file: File, onProgress: (percent: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest()
-    const fail = () => reject(new Error('O envio do arquivo para o armazenamento falhou.'))
+    const fail = () => reject(new Error(i18n.t('versions.uploadFailed')))
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
     }

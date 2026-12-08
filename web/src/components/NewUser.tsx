@@ -1,24 +1,26 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { api } from '../api'
 import { useAction } from '../hooks'
 import { Field, FormDialog } from './form'
 
 export function NewUser() {
+  const { t } = useTranslation()
   const create = useAction(
     (data: FormData) => api.post('auth/register', { json: Object.fromEntries(data) }),
-    'Usuário cadastrado',
+    t('users.registered'),
   )
   return (
     <FormDialog
-      title="Novo usuário"
-      submitLabel="Cadastrar"
-      trigger={<Button variant="outline" size="sm">Novo usuário</Button>}
+      title={t('users.new')}
+      submitLabel={t('users.register')}
+      trigger={<Button variant="outline" size="sm">{t('users.new')}</Button>}
       pending={create.isPending}
       onSubmit={create.mutateAsync}
     >
-      <Field label="Nome" name="name" autoComplete="off" required />
-      <Field label="E-mail" name="email" type="email" autoComplete="off" required />
-      <Field label="Senha" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+      <Field label={t('common.name')} name="name" autoComplete="off" required />
+      <Field label={t('common.email')} name="email" type="email" autoComplete="off" required />
+      <Field label={t('common.password')} name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
     </FormDialog>
   )
 }

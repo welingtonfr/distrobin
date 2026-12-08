@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, errorMessage, type PublishToken } from '../api'
 import { useAction } from '../hooks'
 import { Field, FormDialog } from './form'
 
-const date = (value: string) => new Date(value).toLocaleDateString('pt-BR')
-
 export function PublishTokens({ packageId }: { packageId: string }) {
+  const { t, i18n } = useTranslation()
+  const date = (value: string) => new Date(value).toLocaleDateString(i18n.language)
   const [secret, setSecret] = useState('')
   const tokens = useQuery({
     queryKey: ['tokens', packageId],
@@ -18,28 +19,28 @@ export function PublishTokens({ packageId }: { packageId: string }) {
     const json = { name: data.get('name'), days: Number(data.get('days')), autoApprove: data.has('autoApprove') }
     const created = await api.post(`packages/${packageId}/tokens`, { json }).json<{ secret: string }>()
     setSecret(created.secret)
-  }, 'Token criado')
-  const revoke = useAction((tokenId: string) => api.delete(`tokens/${tokenId}`), 'Token revogado')
+  }, t('tokens.created'))
+  const revoke = useAction((tokenId: string) => api.delete(`tokens/${tokenId}`), t('tokens.revoked'))
 
   return (
     <section aria-labelledby="tokens" className="pt-6">
       <div className="flex items-center justify-between border-b-2 border-foreground pb-2">
-        <h2 id="tokens" className="font-mono text-sm font-semibold tracking-widest uppercase">Tokens de publicação</h2>
+        <h2 id="tokens" className="font-mono text-sm font-semibold tracking-widest uppercase">{t('tokens.title')}</h2>
         <FormDialog
-          title="Novo token"
-          submitLabel="Criar"
-          trigger={<Button variant="outline" size="sm">Novo token</Button>}
+          title={t('tokens.new')}
+          submitLabel={t('common.create')}
+          trigger={<Button variant="outline" size="sm">{t('tokens.new')}</Button>}
           pending={create.isPending}
           onSubmit={create.mutateAsync}
         >
-          <Field label="Nome" name="name" placeholder="GitHub Actions" maxLength={60} required />
-          <Field label="Validade em dias" name="days" type="number" min={1} max={365} defaultValue={90} required />
+          <Field label={t('common.name')} name="name" placeholder="GitHub Actions" maxLength={60} required />
+          <Field label={t('tokens.days')} name="days" type="number" min={1} max={365} defaultValue={90} required />
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="autoApprove" className="mt-1 accent-primary" />
             <span>
-              Aprovar automaticamente
+              {t('tokens.autoApprove')}
               <span className="block text-muted-foreground">
-                Quem tiver o token publica direto para os usuários, sem revisão.
+                {t('tokens.autoApproveHint')}
               </span>
             </span>
           </label>
@@ -47,30 +48,30 @@ export function PublishTokens({ packageId }: { packageId: string }) {
       </div>
       {secret && (
         <div role="status" className="my-3 space-y-2 border-2 border-primary p-3">
-          <p className="text-sm font-medium">Copie agora: este token não será mostrado de novo.</p>
+          <p className="text-sm font-medium">{t('tokens.copyNow')}</p>
           <Input readOnly value={secret} aria-label="Token" className="font-mono" onFocus={(e) => e.target.select()} />
-          <Button variant="ghost" size="sm" onClick={() => setSecret('')}>Já copiei</Button>
+          <Button variant="ghost" size="sm" onClick={() => setSecret('')}>{t('tokens.copied')}</Button>
         </div>
       )}
       {tokens.isError && <p className="py-3 text-destructive">{errorMessage(tokens.error)}</p>}
-      {tokens.data?.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhum token.</p>}
+      {tokens.data?.length === 0 && <p className="py-3 text-sm text-muted-foreground">{t('tokens.empty')}</p>}
       <ul>
-        {tokens.data?.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm">
+        {tokens.data?.map((token) => (
+          <li key={token.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm">
             <span className="mr-auto font-medium">
-              {t.name}
-              {t.autoApprove && <span className="ml-2 font-mono text-xs text-primary uppercase">aprova sozinho</span>}
+              {token.name}
+              {token.autoApprove && <span className="ml-2 font-mono text-xs text-primary uppercase">{t('tokens.autoApproveBadge')}</span>}
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              {new Date(t.expiresAt) < new Date() ? 'expirado em' : 'expira'} {date(t.expiresAt)} · uso:{' '}
-              {t.lastUsedAt ? date(t.lastUsedAt) : 'nunca'}
+              {t(new Date(token.expiresAt) < new Date() ? 'tokens.expiredOn' : 'tokens.expires', { date: date(token.expiresAt) })} ·{' '}
+              {t('tokens.lastUsed', { date: token.lastUsedAt ? date(token.lastUsedAt) : t('tokens.never') })}
             </span>
             <FormDialog
-              title={`Revogar o token ${t.name}?`}
-              submitLabel="Revogar"
-              trigger={<Button variant="destructive" size="sm">Revogar</Button>}
+              title={t('tokens.confirmRevoke', { name: token.name })}
+              submitLabel={t('tokens.revoke')}
+              trigger={<Button variant="destructive" size="sm">{t('tokens.revoke')}</Button>}
               pending={revoke.isPending}
-              onSubmit={() => revoke.mutateAsync(t.id)}
+              onSubmit={() => revoke.mutateAsync(token.id)}
             />
           </li>
         ))}

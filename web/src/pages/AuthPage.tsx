@@ -1,20 +1,23 @@
+import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { api } from '../api'
 import { Brand } from '../components/Brand'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { LanguageSelect } from '../components/LanguageSelect'
 import { Field } from '../components/form'
 import { useAction } from '../hooks'
 
 export function AuthPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const client = useQueryClient()
   const submit = useAction(async (form: FormData) => {
     await api.post('auth/login', { json: Object.fromEntries(form) })
     client.clear()
     navigate('/')
-  }, 'Bem-vindo')
+  }, t('auth.welcome'))
 
   return (
     <main className="grid min-h-svh md:grid-cols-2">
@@ -25,7 +28,8 @@ export function AuthPage() {
         <p className="font-mono text-sm">linux · windows · macos · android · ios</p>
       </div>
       <div className="relative flex items-center justify-center p-8">
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-4 flex items-center gap-2">
+          <LanguageSelect />
           <ThemeToggle />
         </div>
         <form
@@ -35,11 +39,11 @@ export function AuthPage() {
             submit.mutate(new FormData(event.currentTarget))
           }}
         >
-          <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
-          <Field label="E-mail" name="email" type="email" autoComplete="email" required />
-          <Field label="Senha" name="password" type="password" autoComplete="current-password" maxLength={128} required />
+          <h1 className="text-2xl font-semibold tracking-tight">{t('auth.signIn')}</h1>
+          <Field label={t('common.email')} name="email" type="email" autoComplete="email" required />
+          <Field label={t('common.password')} name="password" type="password" autoComplete="current-password" maxLength={128} required />
           <Button type="submit" className="w-full" disabled={submit.isPending}>
-            Entrar
+            {t('auth.signIn')}
           </Button>
         </form>
       </div>

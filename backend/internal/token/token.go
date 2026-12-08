@@ -5,12 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 )
 
@@ -25,10 +25,10 @@ type Token struct {
 }
 
 var (
-	ErrInvalidInput   = errors.New("informe um nome de até 60 caracteres e validade de 1 a 365 dias")
-	ErrInvalidPackage = errors.New("pacote inexistente")
-	ErrNotFound       = errors.New("token não encontrado")
-	ErrUnauthorized   = errors.New("token de publicação inválido, expirado ou revogado")
+	ErrInvalidInput   = failure.New("invalid_token_input", "provide a name of up to 60 characters and a validity of 1 to 365 days")
+	ErrInvalidPackage = failure.New("unknown_package", "package does not exist")
+	ErrNotFound       = failure.New("token_not_found", "token not found")
+	ErrUnauthorized   = failure.New("invalid_publish_token", "invalid, expired or revoked publish token")
 )
 
 type Store interface {

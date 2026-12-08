@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { PackageLogo } from '../components/PackageLogo'
 import { useCategories, usePackages, useUser } from '../hooks'
 
 export function PackagesPage() {
+  const { t } = useTranslation()
   const user = useUser()
   const packages = usePackages()
   const categories = useCategories()
@@ -23,28 +25,28 @@ export function PackagesPage() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-3xl font-semibold tracking-tight">Pacotes</h1>
+        <h1 className="mr-auto text-3xl font-semibold tracking-tight">{t('packages.title')}</h1>
         <Input
           type="search"
-          aria-label="Buscar pacote"
-          placeholder="Buscar…"
+          aria-label={t('packages.search')}
+          placeholder={t('packages.searchPlaceholder')}
           className="w-56"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        {isAdmin(user) && <PackageForm trigger={<Button>Novo pacote</Button>} />}
+        {isAdmin(user) && <PackageForm trigger={<Button>{t('packages.new')}</Button>} />}
       </div>
-      {(packages.isPending || categories.isPending) && <p className="text-muted-foreground">Carregando…</p>}
+      {(packages.isPending || categories.isPending) && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {(packages.error || categories.error) && (
         <p className="text-destructive">{errorMessage(packages.error ?? categories.error)}</p>
       )}
-      {visible?.length === 0 && <p className="text-muted-foreground">Nenhum pacote encontrado.</p>}
+      {visible?.length === 0 && <p className="text-muted-foreground">{t('packages.noneFound')}</p>}
       {sections?.map(({ category, items }) => (
         <section key={category.id} aria-labelledby={category.id} className="pt-4">
           <h2 id={category.id} className="flex items-baseline justify-between border-b-2 border-foreground pb-2 font-mono text-sm font-semibold tracking-widest uppercase">
             {category.name}
             <span className="text-xs font-normal tracking-normal text-muted-foreground">
-              {items.length} {items.length === 1 ? 'pacote' : 'pacotes'}
+              {t('packages.count', { count: items.length })}
             </span>
           </h2>
           <ul>

@@ -9,19 +9,20 @@ import (
 	"unicode/utf8"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
 var (
-	ErrInvalidInput      = errors.New("informe tag (até 50 caracteres), plataforma válida, nome do arquivo e changelog de até 10000 caracteres")
-	ErrInvalidPackage    = errors.New("pacote inexistente")
-	ErrTagTaken          = errors.New("essa tag já existe para o pacote nessa plataforma")
-	ErrNotFound          = errors.New("versão não encontrada")
-	ErrNoFile            = errors.New("envie o arquivo antes de confirmar")
-	ErrTooLarge          = errors.New("arquivo grande demais")
-	ErrInvalidTransition = errors.New("mudança de status não permitida")
+	ErrInvalidInput      = failure.New("invalid_version", "provide a tag (up to 50 characters), a valid platform, a file name and a changelog of up to 10000 characters")
+	ErrInvalidPackage    = failure.New("unknown_package", "package does not exist")
+	ErrTagTaken          = failure.New("tag_taken", "this tag already exists for the package on this platform")
+	ErrNotFound          = failure.New("version_not_found", "version not found")
+	ErrNoFile            = failure.New("file_missing", "upload the file before confirming")
+	ErrTooLarge          = failure.New("file_too_large", "file too large")
+	ErrInvalidTransition = failure.New("invalid_transition", "status change not allowed")
 )
 
 // shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso

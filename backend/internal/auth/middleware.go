@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"slices"
+
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 )
 
 type Middleware struct {
@@ -37,7 +39,7 @@ func (m *Middleware) Require(next http.HandlerFunc, roles ...Role) http.HandlerF
 			return
 		}
 		if len(roles) > 0 && !slices.Contains(roles, user.Role) {
-			http.Error(w, "sem permissão", http.StatusForbidden)
+			failure.Write(w, http.StatusForbidden, failure.Forbidden)
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
