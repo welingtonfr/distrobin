@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { api, errorMessage, type PublishToken } from '../api'
-import { useAction } from '../hooks'
-import { Field, FormDialog } from './form'
+import { api, errorMessage } from '@/shared/api'
+import { Field, FormDialog } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
+import type { PublishToken } from '../api'
 
 export function PublishTokens({ packageId }: { packageId: string }) {
   const { t, i18n } = useTranslation()

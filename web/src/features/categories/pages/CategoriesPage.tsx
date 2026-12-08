@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, errorMessage, isAdmin, type Category } from '../api'
-import { Field, FormDialog } from '../components/form'
-import { useAction, useCategories, useUser } from '../hooks'
+import { isAdmin, useUser } from '@/features/auth/api'
+import { api, errorMessage } from '@/shared/api'
+import { Field, FormDialog } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
+import { useCategories, type Category } from '../api'
 
 export function CategoriesPage() {
   const { t } = useTranslation()

@@ -1,0 +1,12 @@
+import { useQuery } from '@tanstack/react-query'
+import { api, uploadImage } from '@/shared/api'
+
+export type Package = { id: string; name: string; categoryId: string; hasLogo: boolean; updatedAt: string }
+
+export const usePackages = () =>
+  useQuery({ queryKey: ['packages'], queryFn: () => api.get('packages').json<Package[]>() })
+
+// updatedAt na URL faz o navegador buscar de novo quando o logo muda
+export const logoUrl = (p: Package) => `/api/packages/${p.id}/logo?v=${encodeURIComponent(p.updatedAt)}`
+
+export const uploadLogo = (packageId: string, file: File) => uploadImage(`packages/${packageId}/logo`, file)

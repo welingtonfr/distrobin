@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { api } from '../api'
-import { useAction } from '../hooks'
-import { Field, FormDialog } from './form'
+import { api } from '@/shared/api'
+import { Field, FormDialog } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
 
 export function NewUser() {
   const { t } = useTranslation()

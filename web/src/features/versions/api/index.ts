@@ -1,0 +1,44 @@
+import i18n from '@/i18n'
+import { api } from '@/shared/api'
+
+export type Status = 'uploading' | 'waiting' | 'approved' | 'refused' | 'expired'
+export const platforms = { linux: 'Linux', windows: 'Windows', macos: 'macOS', android: 'Android', ios: 'iOS' }
+export type Platform = keyof typeof platforms
+export type Version = {
+  id: string
+  tag: string
+  platform: Platform
+  filename: string
+  changelog: string
+  uploadedBy: string
+  packageId: string
+  status: Status
+}
+
+function putWithProgress(url: string, file: File, onProgress: (percent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    const fail = () => reject(new Error(i18n.t('versions.uploadFailed')))
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
+    }
+    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : fail())
+    request.onerror = fail
+    request.onabort = fail
+    request.open('PUT', url)
+    request.send(file)
+  })
+}
+
+export async function uploadVersion(
+  packageId: string,
+  input: { tag: string; platform: string; changelog: string },
+  file: File,
+  onProgress: (percent: number) => void,
+) {
+  const { version, uploadUrl } = await api
+    .post(`packages/${packageId}/versions`, { json: { ...input, filename: file.name } })
+    .json<{ version: Version; uploadUrl: string }>()
+  await putWithProgress(uploadUrl, file, onProgress)
+  await api.post(`versions/${version.id}/complete`, { timeout: false })
+}

@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { api, uploadBrandLogo } from '../api'
-import { Field } from '../components/form'
-import { useAction, useSettings, useUser } from '../hooks'
+import { useUser } from '@/features/auth/api'
+import { api } from '@/shared/api'
+import { Field } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
+import { uploadBrandLogo, useSettings } from '../api'
 
 export function SettingsPage() {
   const { t } = useTranslation()

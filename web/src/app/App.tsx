@@ -1,0 +1,26 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { AuthPage } from '@/features/auth/pages/AuthPage'
+import { CategoriesPage } from '@/features/categories/pages/CategoriesPage'
+import { PackagePage } from '@/features/packages/pages/PackagePage'
+import { PackagesPage } from '@/features/packages/pages/PackagesPage'
+import { BrandTheme } from '@/features/settings/components/Brand'
+import { SettingsPage } from '@/features/settings/pages/SettingsPage'
+import { Layout } from './Layout'
+
+export default function App() {
+  return (
+    <>
+      <BrandTheme />
+      <Routes>
+        <Route path="/login" element={<AuthPage />} />
+        <Route element={<Layout />}>
+          <Route index element={<PackagesPage />} />
+          <Route path="packages/:packageId" element={<PackagePage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  )
+}

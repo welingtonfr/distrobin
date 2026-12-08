@@ -10,9 +10,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Field, FormDialog } from "@/shared/components/form";
+import { useAction } from "@/shared/hooks/useAction";
 import { platforms, uploadVersion } from "../api";
-import { useAction } from "../hooks";
-import { Field, FormDialog } from "./form";
 
 export function UploadForm({ packageId }: { packageId: string }) {
   const { t } = useTranslation()

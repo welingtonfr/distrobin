@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { api } from '../api'
-import { Brand } from '../components/Brand'
-import { ThemeToggle } from '../components/ThemeToggle'
-import { LanguageSelect } from '../components/LanguageSelect'
-import { Field } from '../components/form'
-import { useAction } from '../hooks'
+import { api } from '@/shared/api'
+import { Brand } from '@/features/settings/components/Brand'
+import { ThemeToggle } from '@/shared/components/ThemeToggle'
+import { LanguageSelect } from '@/shared/components/LanguageSelect'
+import { Field } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
 
 export function AuthPage() {
   const { t } = useTranslation()

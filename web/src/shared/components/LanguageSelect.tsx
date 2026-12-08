@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { changeLanguage, locales, type Language } from '../i18n'
+import { changeLanguage, locales, type Language } from '@/i18n'
 
 export function LanguageSelect() {
   const { t, i18n } = useTranslation()

@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api, type Package } from '../api'
-import { useAction, useCategories } from '../hooks'
-import { Field, FormDialog } from './form'
+import { useCategories } from '@/features/categories/api'
+import { api } from '@/shared/api'
+import { Field, FormDialog } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
+import type { Package } from '../api'
 
 export function PackageForm({ trigger, current }: { trigger: ReactNode; current?: Package }) {
   const { t } = useTranslation()

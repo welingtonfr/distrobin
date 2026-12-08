@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Field, FormDialog } from '@/shared/components/form'
+import { useAction } from '@/shared/hooks/useAction'
 import { logoUrl, uploadLogo, type Package } from '../api'
-import { useAction } from '../hooks'
-import { Field, FormDialog } from './form'
 
 export function PackageLogo({ of }: { of: Package }) {
   // decorativo: o nome do pacote aparece ao lado

@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { errorMessage, isAdmin } from '../api'
+import { isAdmin, useUser } from '@/features/auth/api'
+import { useCategories } from '@/features/categories/api'
+import { errorMessage } from '@/shared/api'
+import { usePackages } from '../api'
 import { PackageForm } from '../components/PackageForm'
 import { PackageLogo } from '../components/PackageLogo'
-import { useCategories, usePackages, useUser } from '../hooks'
 
 export function PackagesPage() {
   const { t } = useTranslation()
