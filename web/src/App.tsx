@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { api, isAdmin } from './api'
 import { useAction, useMe } from './hooks'
 import { Brand, BrandTheme } from './components/Brand'
+import { ThemeToggle } from './components/ThemeToggle'
 import { NewUser } from './components/NewUser'
 import { AuthPage } from './pages/AuthPage'
 import { CategoriesPage } from './pages/CategoriesPage'
@@ -42,6 +43,7 @@ function Layout() {
             <span>
               {me.data.name} <span className="font-mono text-xs text-muted-foreground">[{me.data.role}]</span>
             </span>
+            <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={() => logout.mutate(undefined)}>Sair</Button>
           </div>
         </div>

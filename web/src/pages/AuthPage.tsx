@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { api } from '../api'
 import { Brand } from '../components/Brand'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { Field } from '../components/form'
 import { useAction } from '../hooks'
 
@@ -23,7 +24,10 @@ export function AuthPage() {
         </p>
         <p className="font-mono text-sm">linux · windows · macos · android · ios</p>
       </div>
-      <div className="flex items-center justify-center p-8">
+      <div className="relative flex items-center justify-center p-8">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
         <form
           className="w-full max-w-xs space-y-4"
           onSubmit={(event) => {
