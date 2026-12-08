@@ -5,6 +5,7 @@ import { PackagePage } from '@/features/packages/pages/PackagePage'
 import { PackagesPage } from '@/features/packages/pages/PackagesPage'
 import { BrandTheme } from '@/features/settings/components/Brand'
 import { SettingsPage } from '@/features/settings/pages/SettingsPage'
+import { UsersPage } from '@/features/users/pages/UsersPage'
 import { Layout } from './Layout'
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="packages/:packageId" element={<PackagePage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="users" element={<UsersPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,0 +1,52 @@
+package auth
+
+import (
+	"context"
+	"uuid"
+
+	"github.com/welingtonfr/distrobin/internal/core/failure"
+)
+
+const (
+	UsersPageSize = 20
+	maxPage       = 1_000_000
+)
+
+var (
+	ErrInvalidRole = failure.New("invalid_role", "invalid role")
+	ErrOwnRole     = failure.New("own_role", "you cannot change your own role")
+	ErrRoleDenied  = failure.New("role_denied", "only a superadmin can manage superadmins")
+)
+
+type UserPage struct {
+	Items    []User
+	Total    int
+	Page     int
+	PageSize int
+}
+
+func (s *Service) ListUsers(ctx context.Context, page int) (UserPage, error) {
+	page = min(max(page, 1), maxPage)
+	users, total, err := s.users.List(ctx, UsersPageSize, (page-1)*UsersPageSize)
+	if err != nil {
+		return UserPage{}, err
+	}
+	return UserPage{Items: users, Total: total, Page: page, PageSize: UsersPageSize}, nil
+}
+
+func (s *Service) SetRole(ctx context.Context, actor User, userID uuid.UUID, role Role) error {
+	if !role.Valid() {
+		return ErrInvalidRole
+	}
+	if actor.ID == userID {
+		return ErrOwnRole
+	}
+	target, err := s.users.FindByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if actor.Role != Superadmin && (role == Superadmin || target.Role == Superadmin) {
+		return ErrRoleDenied
+	}
+	return s.users.UpdateRole(ctx, userID, role)
+}

@@ -27,6 +27,8 @@ type UserStore interface {
 	Create(ctx context.Context, user User) error
 	FindByEmail(ctx context.Context, email string) (User, error)
 	FindByID(ctx context.Context, userID uuid.UUID) (User, error)
+	List(ctx context.Context, limit, offset int) ([]User, int, error)
+	UpdateRole(ctx context.Context, userID uuid.UUID, role Role) error
 }
 
 type Issuer struct {

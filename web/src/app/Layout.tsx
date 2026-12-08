@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { isAdmin, useMe } from '@/features/auth/api'
-import { NewUser } from '@/features/auth/components/NewUser'
 import { Brand } from '@/features/settings/components/Brand'
 import { api } from '@/shared/api'
 import { LanguageSelect } from '@/shared/components/LanguageSelect'
@@ -36,10 +35,10 @@ export function Layout() {
           <nav className="flex items-stretch gap-4 text-sm">
             <NavLink to="/" end className={navLink}>{t('nav.packages')}</NavLink>
             {isAdmin(me.data) && <NavLink to="/categories" className={navLink}>{t('nav.categories')}</NavLink>}
+            {isAdmin(me.data) && <NavLink to="/users" className={navLink}>{t('nav.users')}</NavLink>}
             {me.data.role === 'superadmin' && <NavLink to="/settings" className={navLink}>{t('nav.settings')}</NavLink>}
           </nav>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 py-2 text-sm">
-            {isAdmin(me.data) && <NewUser />}
             <span className="max-w-full truncate">
               {me.data.name} <span className="font-mono text-xs text-muted-foreground">[{me.data.role}]</span>
             </span>

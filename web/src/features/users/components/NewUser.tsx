@@ -14,7 +14,7 @@ export function NewUser() {
     <FormDialog
       title={t('users.new')}
       submitLabel={t('users.register')}
-      trigger={<Button variant="outline" size="sm">{t('users.new')}</Button>}
+      trigger={<Button>{t('users.new')}</Button>}
       pending={create.isPending}
       onSubmit={create.mutateAsync}
     >

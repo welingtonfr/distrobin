@@ -91,6 +91,10 @@ func fail(w http.ResponseWriter, err error) {
 		ErrInvalidCredentials: http.StatusUnauthorized,
 		ErrUnauthenticated:    http.StatusUnauthorized,
 		ErrEmailTaken:         http.StatusConflict,
+		ErrInvalidRole:        http.StatusBadRequest,
+		ErrOwnRole:            http.StatusForbidden,
+		ErrRoleDenied:         http.StatusForbidden,
+		ErrUserNotFound:       http.StatusNotFound,
 	} {
 		if errors.Is(err, target) {
 			failure.Write(w, status, target)

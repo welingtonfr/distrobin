@@ -51,13 +51,9 @@ The Compose file includes a local S3 mock, so no cloud account is needed to try 
 1. Create a category, then a package inside it.
 2. Open the package and upload a version.
 3. Approve it so that guests can see and download it.
-4. Create more accounts with **Novo usuário** (new user). They start as `guest`.
+4. Create more accounts under **Users**. They start as `guest`, and you can change their role on the same screen.
 
-There is no screen to change a user's role yet. Do it in the database:
-
-```sql
-UPDATE users SET role = 'tester' WHERE email = 'someone@example.com';
-```
+Nobody can change their own role, and only a `superadmin` can grant or remove `superadmin`.
 
 | Role | Can |
 |---|---|

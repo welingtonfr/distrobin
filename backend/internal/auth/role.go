@@ -8,3 +8,11 @@ const (
 	Admin      Role = "admin"
 	Superadmin Role = "superadmin"
 )
+
+func (r Role) Valid() bool {
+	switch r {
+	case Guest, Tester, Admin, Superadmin:
+		return true
+	}
+	return false
+}

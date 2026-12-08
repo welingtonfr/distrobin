@@ -2,8 +2,10 @@ package auth
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +37,23 @@ func (m memoryStore) FindByID(_ context.Context, userID uuid.UUID) (User, error)
 		}
 	}
 	return User{}, ErrUserNotFound
+}
+
+func (m memoryStore) List(_ context.Context, limit, offset int) ([]User, int, error) {
+	users := slices.SortedFunc(maps.Values(m), func(a, b User) int { return strings.Compare(a.Email, b.Email) })
+	start := min(offset, len(users))
+	return users[start:min(start+limit, len(users))], len(users), nil
+}
+
+func (m memoryStore) UpdateRole(_ context.Context, userID uuid.UUID, role Role) error {
+	for email, u := range m {
+		if u.ID == userID {
+			u.Role = role
+			m[email] = u
+			return nil
+		}
+	}
+	return ErrUserNotFound
 }
 
 func TestRegisterAndLogin(t *testing.T) {

@@ -36,6 +36,8 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	}
 
 	mux.HandleFunc("POST /auth/register", admin(authModule.Controller.Register))
+	mux.HandleFunc("GET /users", admin(authModule.Controller.ListUsers))
+	mux.HandleFunc("PATCH /users/{id}/role", admin(authModule.Controller.SetRole))
 
 	brand := settings.NewModule(pool, files).Controller
 	superadmin := func(h http.HandlerFunc) http.HandlerFunc {
