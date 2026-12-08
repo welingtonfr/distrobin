@@ -1,4 +1,4 @@
-# distrobin
+# <img src="web/public/favicon.svg" alt="" width="32" height="32" align="top"> distrobin
 
 Self-hosted, white-label distribution of app binaries. Publish versions of your packages for Linux, Windows, macOS, Android and iOS, review them, and let your users download them.
 
