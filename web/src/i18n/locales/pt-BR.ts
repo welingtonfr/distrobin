@@ -169,5 +169,6 @@ export const ptBR: typeof en = {
     uploadLogo: 'Enviar logo',
     removeLogo: 'Remover logo',
     logoRemoved: 'Logo removido',
+    confirmRemoveLogo: 'Remover o logo?',
   },
 }

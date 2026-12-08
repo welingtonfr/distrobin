@@ -3,7 +3,7 @@ import { Navigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useUser } from '@/features/auth/api'
 import { api } from '@/shared/api'
-import { Field } from '@/shared/components/form'
+import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
 import { uploadBrandLogo, useSettings } from '../api'
 
@@ -32,17 +32,21 @@ export function SettingsPage() {
         <p className="text-sm text-muted-foreground">{t('settings.blankForDefault')}</p>
         <Button type="submit" disabled={save.isPending}>{t('common.save')}</Button>
       </form>
-      <form className="space-y-4 border-t pt-6" onSubmit={submit(upload.mutate)}>
-        <Field label={t('settings.logo')} name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
-        <div className="flex gap-2">
+      <div className="space-y-2 border-t pt-6">
+        <form className="space-y-4" onSubmit={submit(upload.mutate)}>
+          <Field label={t('settings.logo')} name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
           <Button type="submit" variant="outline" disabled={upload.isPending}>{t('settings.uploadLogo')}</Button>
-          {settings.data.hasLogo && (
-            <Button type="button" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
-              {t('settings.removeLogo')}
-            </Button>
-          )}
-        </div>
-      </form>
+        </form>
+        {settings.data.hasLogo && (
+          <FormDialog
+            title={t('settings.confirmRemoveLogo')}
+            submitLabel={t('settings.removeLogo')}
+            trigger={<Button variant="destructive">{t('settings.removeLogo')}</Button>}
+            pending={remove.isPending}
+            onSubmit={() => remove.mutateAsync(undefined)}
+          />
+        )}
+      </div>
     </div>
   )
 }

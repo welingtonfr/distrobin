@@ -106,4 +106,10 @@
   html {
     @apply font-sans;
     }
+  button:not(:disabled),
+  input[type="checkbox"],
+  input[type="file"],
+  input[type="file"]::file-selector-button {
+    @apply cursor-pointer;
+    }
 }

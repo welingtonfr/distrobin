@@ -167,5 +167,6 @@ export const en = {
     uploadLogo: 'Upload logo',
     removeLogo: 'Remove logo',
     logoRemoved: 'Logo removed',
+    confirmRemoveLogo: 'Remove the logo?',
   },
 }

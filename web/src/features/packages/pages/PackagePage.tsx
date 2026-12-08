@@ -31,6 +31,7 @@ export function PackagePage() {
 
   const current = packages.data?.find((p) => p.id === packageId)
   if (packages.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>
+  if (!current && packages.isError) return <p className="text-destructive">{errorMessage(packages.error)}</p>
   if (!current) return <p>{t('packages.notFound')}</p>
 
   return (

@@ -8,7 +8,10 @@ export function LanguageSelect() {
   return (
     <Select value={i18n.language} onValueChange={(value) => changeLanguage(value as Language)}>
       <SelectTrigger size="sm" aria-label={t('common.language')}>
-        <SelectValue />
+        <SelectValue>
+          <span className="uppercase sm:hidden">{i18n.language.split('-')[0]}</span>
+          <span className="hidden sm:inline">{locales[i18n.language as Language].languageName}</span>
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {Object.entries(locales).map(([language, locale]) => (

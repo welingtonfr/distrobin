@@ -38,9 +38,9 @@ export function Layout() {
             {isAdmin(me.data) && <NavLink to="/categories" className={navLink}>{t('nav.categories')}</NavLink>}
             {me.data.role === 'superadmin' && <NavLink to="/settings" className={navLink}>{t('nav.settings')}</NavLink>}
           </nav>
-          <div className="ml-auto flex items-center gap-3 py-2 text-sm">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 py-2 text-sm">
             {isAdmin(me.data) && <NewUser />}
-            <span>
+            <span className="max-w-full truncate">
               {me.data.name} <span className="font-mono text-xs text-muted-foreground">[{me.data.role}]</span>
             </span>
             <LanguageSelect />
