@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { canTest, isAdmin, useUser } from '@/features/auth/api'
 import { PublishTokens } from '@/features/tokens/components/PublishTokens'
 import type { Version } from '@/features/versions/api'
@@ -18,6 +19,8 @@ export function PackagePage() {
   const { t } = useTranslation()
   const { packageId = '' } = useParams()
   const user = useUser()
+  const [params, setParams] = useSearchParams()
+  const tab = isAdmin(user) && params.get('tab') === 'tokens' ? 'tokens' : 'versions'
   const navigate = useNavigate()
   const packages = usePackages()
   const versions = useQuery({
@@ -54,15 +57,23 @@ export function PackagePage() {
           </>
         )}
       </div>
-      {versions.isPending && <p className="text-muted-foreground">{t('common.loading')}</p>}
-      {versions.isError && <p className="text-destructive">{errorMessage(versions.error)}</p>}
-      {versions.data?.length === 0 && <p className="text-muted-foreground">{t('versions.empty')}</p>}
-      {!!versions.data?.length && (
-        <div className="border-t-2 border-foreground">
-          {versions.data.map((v) => <VersionRow key={v.id} version={v} />)}
-        </div>
-      )}
-      {isAdmin(user) && <PublishTokens packageId={packageId} />}
+      <Tabs value={tab} onValueChange={(next) => setParams({ tab: next }, { replace: true })}>
+        <TabsList>
+          <TabsTrigger value="versions">{t('versions.title')}</TabsTrigger>
+          {isAdmin(user) && <TabsTrigger value="tokens">{t('tokens.title')}</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="versions">
+          {versions.isPending && <p className="py-6 text-muted-foreground">{t('common.loading')}</p>}
+          {versions.isError && <p className="py-6 text-destructive">{errorMessage(versions.error)}</p>}
+          {versions.data?.length === 0 && <p className="py-6 text-muted-foreground">{t('versions.empty')}</p>}
+          {versions.data?.map((v) => <VersionRow key={v.id} version={v} />)}
+        </TabsContent>
+        {isAdmin(user) && (
+          <TabsContent value="tokens" forceMount>
+            <PublishTokens key={packageId} packageId={packageId} />
+          </TabsContent>
+        )}
+      </Tabs>
     </>
   )
 }

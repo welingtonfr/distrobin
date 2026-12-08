@@ -123,6 +123,7 @@ export const ptBR: typeof en = {
     uploadFailed: 'O envio da imagem para o armazenamento falhou.',
   },
   versions: {
+    title: 'Versões',
     upload: 'Enviar versão',
     uploaded: 'Versão enviada, aguardando aprovação',
     tooLarge: 'O arquivo passa de 500 MB.',

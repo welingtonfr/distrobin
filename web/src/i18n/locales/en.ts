@@ -121,6 +121,7 @@ export const en = {
     uploadFailed: 'Uploading the image to storage failed.',
   },
   versions: {
+    title: 'Versions',
     upload: 'Upload version',
     uploaded: 'Version uploaded, waiting for approval',
     tooLarge: 'The file is larger than 500 MB.',

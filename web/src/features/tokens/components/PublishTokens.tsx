@@ -24,9 +24,8 @@ export function PublishTokens({ packageId }: { packageId: string }) {
   const revoke = useAction((tokenId: string) => api.delete(`tokens/${tokenId}`), t('tokens.revoked'))
 
   return (
-    <section aria-labelledby="tokens" className="pt-6">
-      <div className="flex items-center justify-between border-b-2 border-foreground pb-2">
-        <h2 id="tokens" className="font-mono text-sm font-semibold tracking-widest uppercase">{t('tokens.title')}</h2>
+    <section aria-label={t('tokens.title')}>
+      <div className="flex justify-end border-b py-3">
         <FormDialog
           title={t('tokens.new')}
           submitLabel={t('common.create')}
