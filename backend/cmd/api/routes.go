@@ -1,0 +1,77 @@
+package main
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/welingtonfr/distrobin/internal/auth"
+	"github.com/welingtonfr/distrobin/internal/category"
+	"github.com/welingtonfr/distrobin/internal/core/storage"
+	"github.com/welingtonfr/distrobin/internal/pkg"
+	"github.com/welingtonfr/distrobin/internal/settings"
+	"github.com/welingtonfr/distrobin/internal/version"
+)
+
+func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer, files *storage.S3) error {
+	authModule, err := auth.NewModule(pool, issuer)
+	if err != nil {
+		return err
+	}
+	categories := category.NewModule(pool).Controller
+	packages := pkg.NewModule(pool, files).Controller
+	versions := version.NewModule(pool, files).Controller
+
+	mux.HandleFunc("POST /auth/login", authModule.Controller.Login)
+	mux.HandleFunc("POST /auth/logout", authModule.Controller.Logout)
+	mux.HandleFunc("GET /auth/me", authModule.Middleware.Require(authModule.Controller.Me))
+
+	guest := func(h http.HandlerFunc) http.HandlerFunc { return authModule.Middleware.Require(h) }
+	testers := func(h http.HandlerFunc) http.HandlerFunc {
+		return authModule.Middleware.Require(h, auth.Tester, auth.Admin, auth.Superadmin)
+	}
+	admin := func(h http.HandlerFunc) http.HandlerFunc {
+		return authModule.Middleware.Require(h, auth.Admin, auth.Superadmin)
+	}
+
+	mux.HandleFunc("POST /auth/register", admin(authModule.Controller.Register))
+
+	brand := settings.NewModule(pool, files).Controller
+	superadmin := func(h http.HandlerFunc) http.HandlerFunc {
+		return authModule.Middleware.Require(h, auth.Superadmin)
+	}
+	// leitura pública: a tela de login precisa da marca
+	mux.HandleFunc("GET /settings", brand.Get)
+	mux.HandleFunc("GET /settings/logo", brand.Logo)
+	mux.HandleFunc("PUT /settings", superadmin(brand.Update))
+	mux.HandleFunc("POST /settings/logo/upload", superadmin(brand.LogoUpload))
+	mux.HandleFunc("POST /settings/logo/complete", superadmin(brand.LogoComplete))
+	mux.HandleFunc("DELETE /settings/logo", superadmin(brand.LogoRemove))
+
+	mux.HandleFunc("GET /categories", guest(categories.List))
+	mux.HandleFunc("GET /categories/{id}", guest(categories.Find))
+	mux.HandleFunc("POST /categories", admin(categories.Create))
+	mux.HandleFunc("PUT /categories/{id}", admin(categories.Update))
+	mux.HandleFunc("DELETE /categories/{id}", admin(categories.Delete))
+
+	mux.HandleFunc("GET /packages", guest(packages.List))
+	mux.HandleFunc("GET /packages/{id}", guest(packages.Find))
+	mux.HandleFunc("POST /packages", admin(packages.Create))
+	mux.HandleFunc("PUT /packages/{id}", admin(packages.Update))
+	mux.HandleFunc("DELETE /packages/{id}", admin(packages.Delete))
+
+	mux.HandleFunc("GET /packages/{id}/logo", guest(packages.Logo))
+	mux.HandleFunc("POST /packages/{id}/logo/upload", admin(packages.LogoUpload))
+	mux.HandleFunc("POST /packages/{id}/logo/complete", admin(packages.LogoComplete))
+
+	mux.HandleFunc("GET /packages/{id}/versions", guest(versions.List))
+	mux.HandleFunc("POST /packages/{id}/versions", testers(versions.Create))
+	mux.HandleFunc("POST /versions/{id}/complete", testers(versions.Complete))
+	mux.HandleFunc("GET /versions/{id}", guest(versions.Find))
+	mux.HandleFunc("GET /versions/{id}/download", guest(versions.Download))
+	mux.HandleFunc("PUT /versions/{id}", testers(versions.Update))
+	mux.HandleFunc("PATCH /versions/{id}/status", testers(versions.SetStatus))
+	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))
+
+	return nil
+}

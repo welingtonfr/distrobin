@@ -1,0 +1,123 @@
+package version
+
+import (
+	"context"
+	"errors"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/welingtonfr/distrobin/internal/core/db"
+)
+
+type PostgresStore struct {
+	pool *pgxpool.Pool
+}
+
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
+	return &PostgresStore{pool: pool}
+}
+
+const selectVersion = `SELECT id::text, tag, platform, filename, changelog, storage_path,
+	uploaded_by::text, package_id::text, status, created_at, updated_at FROM versions`
+
+// shortcut: lista sem paginação, paginar se um pacote passar de algumas centenas de versões
+func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error) {
+	// ids são UUIDv7, então ordenar por id é ordenar por data
+	rows, err := s.pool.Query(ctx,
+		selectVersion+` WHERE package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved') ORDER BY id DESC`,
+		packageID.String(), onlyApproved)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+func (s *PostgresStore) Find(ctx context.Context, versionID uuid.UUID) (Version, error) {
+	rows, err := s.pool.Query(ctx, selectVersion+` WHERE id = $1 AND deleted_at IS NULL`, versionID.String())
+	if err != nil {
+		return Version{}, err
+	}
+	v, err := pgx.CollectExactlyOneRow(rows, scan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, ErrNotFound
+	}
+	return v, err
+}
+
+func (s *PostgresStore) Create(ctx context.Context, v Version) error {
+	tag, err := s.pool.Exec(ctx, `WITH p AS (SELECT id FROM packages WHERE id = $8 AND deleted_at IS NULL FOR SHARE)
+		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status)
+		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9 FROM p`,
+		v.ID.String(), v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
+		v.UploadedBy.String(), v.PackageID.String(), string(v.Status))
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrInvalidPackage
+	}
+	return translate(err)
+}
+
+func (s *PostgresStore) Update(ctx context.Context, v Version) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET tag = $2, changelog = $3, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
+		v.ID.String(), v.Tag, v.Changelog)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return translate(err)
+}
+
+func (s *PostgresStore) UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET status = $3, updated_at = now() WHERE id = $1 AND status = $2 AND deleted_at IS NULL`,
+		versionID.String(), string(from), string(to))
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrInvalidTransition
+	}
+	return err
+}
+
+func (s *PostgresStore) MarkUploaded(ctx context.Context, versionID uuid.UUID, storagePath string) error {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE versions SET status = 'waiting', storage_path = $2, updated_at = now() WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
+		versionID.String(), storagePath)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrInvalidTransition
+	}
+	return err
+}
+
+func (s *PostgresStore) Delete(ctx context.Context, versionID uuid.UUID) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET deleted_at = now(), updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, versionID.String())
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func scan(row pgx.CollectableRow) (Version, error) {
+	var v Version
+	var versionID, uploadedBy, packageID string
+	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
+		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt)
+	if err != nil {
+		return v, err
+	}
+	if v.ID, err = uuid.Parse(versionID); err != nil {
+		return v, err
+	}
+	if v.UploadedBy, err = uuid.Parse(uploadedBy); err != nil {
+		return v, err
+	}
+	v.PackageID, err = uuid.Parse(packageID)
+	return v, err
+}
+
+func translate(err error) error {
+	switch {
+	case db.Is(err, db.UniqueViolation):
+		return ErrTagTaken
+	case db.Is(err, db.ForeignKeyViolation):
+		return ErrInvalidPackage
+	}
+	return err
+}

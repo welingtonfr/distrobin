@@ -1,0 +1,71 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorMessage, isAdmin } from '../api'
+import { PackageForm } from '../components/PackageForm'
+import { PackageLogo } from '../components/PackageLogo'
+import { useCategories, usePackages, useUser } from '../hooks'
+
+export function PackagesPage() {
+  const user = useUser()
+  const packages = usePackages()
+  const categories = useCategories()
+  const [search, setSearch] = useState('')
+
+  const visible = packages.data?.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
+
+  // a API já devolve as categorias ordenadas; as vazias não aparecem
+  const sections = categories.data
+    ?.map((category) => ({ category, items: visible?.filter((p) => p.categoryId === category.id) ?? [] }))
+    .filter((section) => section.items.length > 0)
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-3xl font-semibold tracking-tight">Pacotes</h1>
+        <Input
+          type="search"
+          aria-label="Buscar pacote"
+          placeholder="Buscar…"
+          className="w-56"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {isAdmin(user) && <PackageForm trigger={<Button>Novo pacote</Button>} />}
+      </div>
+      {(packages.isPending || categories.isPending) && <p className="text-muted-foreground">Carregando…</p>}
+      {(packages.error || categories.error) && (
+        <p className="text-destructive">{errorMessage(packages.error ?? categories.error)}</p>
+      )}
+      {visible?.length === 0 && <p className="text-muted-foreground">Nenhum pacote encontrado.</p>}
+      {sections?.map(({ category, items }) => (
+        <section key={category.id} aria-labelledby={category.id} className="pt-4">
+          <h2 id={category.id} className="flex items-baseline justify-between border-b-2 border-foreground pb-2 font-mono text-sm font-semibold tracking-widest uppercase">
+            {category.name}
+            <span className="text-xs font-normal tracking-normal text-muted-foreground">
+              {items.length} {items.length === 1 ? 'pacote' : 'pacotes'}
+            </span>
+          </h2>
+          <ul>
+            {items.map((p) => (
+              <li key={p.id} className="border-b">
+                <Link to={`/packages/${p.id}`} className="group flex items-center gap-4 px-2 py-3 hover:bg-muted">
+                  {p.hasLogo ? (
+                    <PackageLogo of={p} />
+                  ) : (
+                    <span aria-hidden className="grid size-10 place-items-center border font-mono text-lg uppercase">
+                      {p.name.charAt(0)}
+                    </span>
+                  )}
+                  <span className="mr-auto font-medium">{p.name}</span>
+                  <span aria-hidden className="text-primary transition-transform group-hover:translate-x-1">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  )
+}

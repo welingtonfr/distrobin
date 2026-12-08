@@ -1,0 +1,100 @@
+package auth
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+	"uuid"
+)
+
+type memoryStore map[string]User
+
+func (m memoryStore) Create(_ context.Context, u User) error {
+	if _, ok := m[u.Email]; ok {
+		return ErrEmailTaken
+	}
+	m[u.Email] = u
+	return nil
+}
+
+func (m memoryStore) FindByEmail(_ context.Context, email string) (User, error) {
+	u, ok := m[email]
+	if !ok {
+		return User{}, ErrUserNotFound
+	}
+	return u, nil
+}
+
+func (m memoryStore) FindByID(_ context.Context, userID uuid.UUID) (User, error) {
+	for _, u := range m {
+		if u.ID == userID {
+			return u, nil
+		}
+	}
+	return User{}, ErrUserNotFound
+}
+
+func TestRegisterAndLogin(t *testing.T) {
+	issuer, err := NewIssuer(strings.Repeat("x", 32), time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := NewService(memoryStore{}, issuer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	controller := NewController(service)
+	mux.HandleFunc("POST /auth/register", controller.Register)
+	mux.HandleFunc("POST /auth/login", controller.Login)
+	mux.HandleFunc("GET /auth/me", NewMiddleware(service).Require(controller.Me))
+	var session *http.Cookie
+
+	for _, c := range []struct {
+		path, body string
+		status     int
+	}{
+		{"/auth/register", `{"name":"Ana","email":"Ana@x.com","password":"12345678"}`, 201},
+		{"/auth/register", `{"name":"Ana","email":"ana@x.com","password":"12345678"}`, 409},
+		{"/auth/register", `{"name":"Ana","email":"b@x.com","password":"123"}`, 400},
+		{"/auth/login", `{"email":"ana@x.com","password":"12345678"}`, 204},
+		{"/auth/login", `{"email":"ana@x.com","password":"errada123"}`, 401},
+		{"/auth/login", `{"email":"nao@x.com","password":"12345678"}`, 401},
+		{"/auth/login", `{`, 400},
+	} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("POST", c.path, strings.NewReader(c.body)))
+		if w.Code != c.status {
+			t.Errorf("%s %s: status %d, esperado %d", c.path, c.body, w.Code, c.status)
+		}
+		if w.Code == 204 {
+			cookies := w.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Value == "" || !cookies[0].HttpOnly || !cookies[0].Secure ||
+				cookies[0].SameSite != http.SameSiteStrictMode || w.Body.Len() != 0 {
+				t.Errorf("cookie de sessão incorreto: %v", cookies)
+			}
+			session = cookies[0]
+		}
+	}
+
+	me := func(cookie *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/auth/me", nil)
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	if w := me(session); w.Code != 200 || !strings.Contains(w.Body.String(), "ana@x.com") || strings.Contains(w.Body.String(), "argon2") {
+		t.Errorf("me: %d %s", w.Code, w.Body)
+	}
+	for _, cookie := range []*http.Cookie{nil, {Name: "session", Value: session.Value + "x"}} {
+		if w := me(cookie); w.Code != 401 {
+			t.Errorf("me sem sessão válida: status %d", w.Code)
+		}
+	}
+}
