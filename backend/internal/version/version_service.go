@@ -31,7 +31,7 @@ var (
 	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
 )
 
-var validFormat = regexp.MustCompile(`^[a-z0-9.]{0,16}$`)
+var validFormat = regexp.MustCompile(`^[a-z0-9]{1,16}$`)
 
 // shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso
 const maxSize = 500 << 20
@@ -83,8 +83,8 @@ func (s *Service) Create(ctx context.Context, v Version) (Version, string, error
 	v.Tag = strings.TrimSpace(v.Tag)
 	v.Filename = cleanName(v.Filename)
 	v.Arch = cmp.Or(v.Arch, platform.Universal)
-	v.Format = strings.ToLower(strings.TrimSpace(v.Format))
-	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() || !validFormat.MatchString(v.Format) ||
+	v.Format = formatOf(v.Filename)
+	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() ||
 		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
 		return Version{}, "", ErrInvalidInput
 	}
@@ -231,6 +231,14 @@ func (s *Service) removeFile(ctx context.Context, key string) {
 
 func cleanName(name string) string {
 	return path.Base(strings.ReplaceAll(name, `\`, "/"))
+}
+
+func formatOf(filename string) string {
+	ext := strings.ToLower(strings.TrimPrefix(path.Ext(cleanName(filename)), "."))
+	if validFormat.MatchString(ext) {
+		return ext
+	}
+	return ""
 }
 
 func validText(tag, changelog string) bool {

@@ -150,7 +150,6 @@ export const en = {
     confirmDelete: 'Delete version {{tag}}?',
     statusUpdated: 'Status updated',
     arch: 'Architecture',
-    format: 'Format (optional)',
     universal: 'Universal',
     signed: 'Signed',
     status: {

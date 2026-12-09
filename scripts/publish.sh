@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish a file as a new version. Needs curl and jq.
-# Env: DISTROBIN_URL, DISTROBIN_TOKEN, TAG, PLATFORM, FILE, and optionally CHANGELOG, ARCH, FORMAT and
+# Env: DISTROBIN_URL, DISTROBIN_TOKEN, TAG, PLATFORM, FILE, and optionally CHANGELOG, ARCH and
 # DISTROBIN_SIGNING_KEY (Ed25519 private key in PEM; signing needs OpenSSL 3).
 set -euo pipefail
 
@@ -35,9 +35,9 @@ sign() {
   openssl pkeyutl -sign -rawin -inkey "$key" -in "$message" | openssl base64 -A
 }
 
-body=$(jq -n --arg tag "$TAG" --arg platform "$PLATFORM" --arg arch "${ARCH:-universal}" --arg format "${FORMAT:-}" \
+body=$(jq -n --arg tag "$TAG" --arg platform "$PLATFORM" --arg arch "${ARCH:-universal}" \
   --arg filename "$(basename "$FILE")" --arg changelog "${CHANGELOG:-}" \
-  '{tag: $tag, platform: $platform, arch: $arch, format: $format, filename: $filename, changelog: $changelog}')
+  '{tag: $tag, platform: $platform, arch: $arch, filename: $filename, changelog: $changelog}')
 created=$(call /publish/versions --data-binary "$body")
 id=$(jq -er .version.id <<<"$created")
 

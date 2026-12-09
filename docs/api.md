@@ -52,7 +52,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `GET /packages/{id}/versions` | guest | |
 | `GET /versions/{id}` | guest | |
 | `GET /versions/{id}/download` | guest | |
-| `POST /packages/{id}/versions` | tester | `tag`, `platform`, `arch`, `format`, `filename`, `changelog` |
+| `POST /packages/{id}/versions` | tester | `tag`, `platform`, `arch`, `filename`, `changelog` |
 | `POST /versions/{id}/complete` | tester | |
 | `PUT /versions/{id}` | tester | `tag`, `changelog` |
 | `PATCH /versions/{id}/status` | tester | `status` |
@@ -75,7 +75,7 @@ Logos follow the same three steps.
 | `GET /packages/{id}/tokens` | admin | |
 | `POST /packages/{id}/tokens` | admin | `name`, `days`, `autoApprove` |
 | `DELETE /tokens/{id}` | admin | |
-| `POST /publish/versions` | token | `tag`, `platform`, `arch`, `format`, `filename`, `changelog` |
+| `POST /publish/versions` | token | `tag`, `platform`, `arch`, `filename`, `changelog` |
 | `POST /publish/versions/{id}/complete` | token | `signature`, optional |
 
 `POST /publish/versions` also returns the `identifier` of the package, which is part of the [signed message](app-updates.md#verify-before-installing).

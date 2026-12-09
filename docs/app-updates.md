@@ -71,7 +71,7 @@ No sign-in is needed. All three parameters are required.
 |---|---|
 | `platform` | `linux`, `windows`, `macos`, `android` or `ios` |
 | `arch` | `x64`, `arm64` or `universal` |
-| `format` | Optional. Only files of this format are offered, such as `deb` or `appimage` |
+| `format` | Optional. Only files with this extension are offered, such as `deb` or `appimage` |
 | `current` | The version the app is running, in SemVer |
 
 When there is nothing newer:
@@ -102,7 +102,7 @@ How the version is chosen:
 
 - The highest version above `current`, compared as SemVer, so `1.10.0` is newer than `1.9.0`.
 - Files for the requested architecture and `universal` files count. For the same version, the exact architecture wins.
-- Without `format`, files of every format count. Apps that ship more than one format for a platform should always send it.
+- Without `format`, files of every extension count. Apps that ship more than one format for a platform should always send it.
 - Pre-releases are only offered to apps already running a pre-release.
 
 | Status | Code | Meaning |

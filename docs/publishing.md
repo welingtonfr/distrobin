@@ -36,7 +36,6 @@ Save the token in your repository as the secret `DISTROBIN_TOKEN` and add the st
 | `file` | yes | File to upload |
 | `changelog` | no | Release notes |
 | `arch` | no | `x64`, `arm64` or `universal` (default) |
-| `format` | no | File format within the platform, such as `deb` or `appimage` |
 | `signing-key` | no | Private key to sign the file for [app updates](app-updates.md) |
 
 Both your instance and its bucket must be reachable from the runner.
@@ -64,5 +63,4 @@ FILE=dist/app \
 | `FILE` | yes | `file` |
 | `CHANGELOG` | no | `changelog` |
 | `ARCH` | no | `arch` |
-| `FORMAT` | no | `format` |
 | `DISTROBIN_SIGNING_KEY` | no | `signing-key` |

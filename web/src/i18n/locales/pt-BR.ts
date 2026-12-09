@@ -152,7 +152,6 @@ export const ptBR: typeof en = {
     confirmDelete: 'Apagar a versão {{tag}}?',
     statusUpdated: 'Status atualizado',
     arch: 'Arquitetura',
-    format: 'Formato (opcional)',
     universal: 'Universal',
     signed: 'Assinada',
     status: {

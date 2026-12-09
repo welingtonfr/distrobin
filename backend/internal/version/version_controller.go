@@ -63,7 +63,6 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		Changelog string            `json:"changelog"`
 		Filename  string            `json:"filename"`
 		Arch      platform.Arch     `json:"arch"`
-		Format    string            `json:"format"`
 	}](w, r)
 	if !ok {
 		return
@@ -76,7 +75,6 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		PackageID:  packageID,
 		UploadedBy: user.ID,
 		Arch:       body.Arch,
-		Format:     body.Format,
 	})
 	if err != nil {
 		fail(w, err)
