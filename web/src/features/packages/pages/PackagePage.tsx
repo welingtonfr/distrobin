@@ -1,12 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { canTest, isAdmin, useUser } from "@/features/auth/api";
 import { PublishTokens } from "@/features/tokens/components/PublishTokens";
 import { UpdateSettings } from "@/features/updates/components/UpdateSettings";
-import type { VersionPage } from "@/features/versions/api";
+import { useVersions } from "@/features/versions/api";
 import { UploadForm } from "@/features/versions/components/UploadForm";
 import { VersionRow } from "@/features/versions/components/VersionRow";
 import { api, errorMessage } from "@/shared/api";
@@ -15,8 +14,6 @@ import { useAction } from "@/shared/hooks/useAction";
 import { usePackages } from "../api";
 import { PackageForm } from "../components/PackageForm";
 import { LogoForm, PackageLogo } from "../components/PackageLogo";
-
-const versionsPageSize = 30;
 
 export function PackagePage() {
   const { t } = useTranslation();
@@ -31,18 +28,7 @@ export function PackagePage() {
   const navigate = useNavigate();
   const packages = usePackages();
 
-  const versions = useInfiniteQuery({
-    queryKey: ["versions", packageId],
-    initialPageParam: "",
-    queryFn: ({ pageParam }) =>
-      api
-        .get(`packages/${packageId}/versions`, {
-          searchParams: { limit: versionsPageSize, before: pageParam },
-        })
-        .json<VersionPage>(),
-    getNextPageParam: (last) => last.next,
-  });
-  const versionList = versions.data?.pages.flatMap((page) => page.items);
+  const versions = useVersions(packageId);
 
   const remove = useAction(async () => {
     await api.delete(`packages/${packageId}`);
@@ -105,10 +91,10 @@ export function PackagePage() {
               {errorMessage(versions.error)}
             </p>
           )}
-          {versionList?.length === 0 && (
+          {versions.data?.length === 0 && (
             <p className="py-6 text-muted-foreground">{t("versions.empty")}</p>
           )}
-          {versionList?.map((v) => (
+          {versions.data?.map((v) => (
             <VersionRow key={v.id} version={v} />
           ))}
           {versions.hasNextPage && (

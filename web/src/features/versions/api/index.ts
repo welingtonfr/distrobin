@@ -1,3 +1,4 @@
+import { useInfiniteQuery } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { api } from '@/shared/api'
 
@@ -21,7 +22,22 @@ export type Version = {
   status: Status
 }
 
-export type VersionPage = { items: Version[]; next?: string }
+type VersionPage = { items: Version[]; next?: string }
+
+const versionsPageSize = 30
+
+export function useVersions(packageId: string) {
+  return useInfiniteQuery({
+    queryKey: ['versions', packageId],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      api
+        .get(`packages/${packageId}/versions`, { searchParams: { limit: versionsPageSize, before: pageParam } })
+        .json<VersionPage>(),
+    getNextPageParam: (last) => last.next,
+    select: (data) => data.pages.flatMap((page) => page.items),
+  })
+}
 
 function putWithProgress(url: string, file: File, onProgress: (percent: number) => void) {
   return new Promise<void>((resolve, reject) => {
