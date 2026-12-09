@@ -1,0 +1,64 @@
+# Publishing from CI
+
+A pipeline can upload versions with a publish token.
+
+## Publish tokens
+
+As an admin, open the package, go to **Publish tokens** and create one. It is shown only once.
+
+- A token works for a single package and can only upload.
+- It lasts from 1 to 365 days and can be revoked at any time.
+- It stops working if the package is deleted or if the admin who created it is no longer an admin.
+- Versions wait for approval, unless the token was created with **Approve automatically**. Treat such a token as production access. Packages with [updates](app-updates.md) enabled are never approved automatically.
+
+## GitHub Actions
+
+Save the token in your repository as the secret `DISTROBIN_TOKEN` and add the step:
+
+```yaml
+- uses: welingtonfr/distrobin/actions/publish@main
+  with:
+    url: https://releases.example.com/api
+    token: ${{ secrets.DISTROBIN_TOKEN }}
+    tag: ${{ github.ref_name }}
+    platform: linux
+    file: dist/app
+```
+
+| Input | Required | Description |
+|---|---|---|
+| `url` | yes | Address of the API, ending in `/api` |
+| `token` | yes | Publish token |
+| `tag` | yes | Version tag |
+| `platform` | yes | `linux`, `windows`, `macos`, `android` or `ios` |
+| `file` | yes | File to upload |
+| `changelog` | no | Release notes |
+| `arch` | no | `x64`, `arm64` or `universal` (default) |
+| `signing-key` | no | Private key to sign the file for [app updates](app-updates.md) |
+
+Both your instance and its bucket must be reachable from the runner.
+
+Re-running a failed job resumes the interrupted upload.
+
+## Other CI systems
+
+Run `scripts/publish.sh`. It needs bash, `curl` and `jq`, and OpenSSL 3 to sign.
+
+```bash
+DISTROBIN_URL=https://releases.example.com/api \
+DISTROBIN_TOKEN="$TOKEN" \
+TAG=1.2.0 PLATFORM=linux ARCH=x64 \
+FILE=dist/app \
+./scripts/publish.sh
+```
+
+| Variable | Required | Action input |
+|---|---|---|
+| `DISTROBIN_URL` | yes | `url` |
+| `DISTROBIN_TOKEN` | yes | `token` |
+| `TAG` | yes | `tag` |
+| `PLATFORM` | yes | `platform` |
+| `FILE` | yes | `file` |
+| `CHANGELOG` | no | `changelog` |
+| `ARCH` | no | `arch` |
+| `DISTROBIN_SIGNING_KEY` | no | `signing-key` |

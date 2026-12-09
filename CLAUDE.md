@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-distrobin is a self-hosted, white-label distribution of app binaries: a Go + PostgreSQL API in `backend/`, a React + Vite + Tailwind SPA in `web/`, and file storage on S3-compatible buckets. `README.md` covers setup, roles and deployment.
+distrobin is a self-hosted, white-label distribution of app binaries: a Go + PostgreSQL API in `backend/`, a React + Vite + Tailwind SPA in `web/`, and file storage on S3-compatible buckets. `docs/` has one page per topic and feature; update the matching page when behavior changes.
 
 ## Commands
 
@@ -33,7 +33,7 @@ Each domain under `internal/` is a module with the same layering: `Controller` (
 - All routes and their role guards are declared in `cmd/api/routes.go`. Authorization that depends on the target (such as who may change whose role) lives in the service.
 - Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish tokens, only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.
 - Files never pass through the API: it returns presigned URLs, the client uploads to S3, then calls a `complete` endpoint that validates the object and reads it back to compute its SHA-256.
-- `GET /updates/{identifier}` is public. The signed message is defined in `internal/core/release` and rebuilt by `scripts/publish.sh` and by client apps (see `README.md`), so changing it breaks all of them.
+- `GET /updates/{identifier}` is public. The signed message is defined in `internal/core/release` and rebuilt by `scripts/publish.sh` and by client apps (see `docs/app-updates.md`), so changing it breaks all of them.
 - Records are soft deleted (`deleted_at`). Queries must filter on it, and uniqueness is enforced by partial indexes.
 - Migrations are numbered `backend/migrations/NNN_name.up.sql` files applied by the `migrate` service.
 

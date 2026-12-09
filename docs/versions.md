@@ -1,0 +1,50 @@
+# Versions
+
+A version is one file of a package, for one platform and architecture.
+
+| Field | Rules |
+|---|---|
+| Tag | Up to 50 characters. Must follow SemVer while [updates](app-updates.md) are enabled |
+| Platform | `linux`, `windows`, `macos`, `android` or `ios` |
+| Architecture | `x64`, `arm64` or `universal` (default) |
+| Changelog | Optional, up to 10000 characters |
+| File | Up to 500 MB |
+
+The same tag can exist once for each combination of platform and architecture.
+
+## Upload
+
+Testers and admins use **Upload version** on the package page, or a [pipeline](publishing.md).
+
+The file goes straight from the browser to the bucket. When it arrives, the server checks the size, computes the SHA-256 and moves the version to `waiting`. The hash is shown on the version.
+
+If the upload was interrupted after the file reached the bucket, the version stays as **Incomplete upload** and can be finished with **Confirm upload**. Otherwise, delete it and upload again.
+
+Versions uploaded in the browser are not signed, so apps are only [notified](app-updates.md) about them.
+
+## Review
+
+```
+uploading → waiting → approved → expired
+                    ↘ refused
+```
+
+| Status | Meaning |
+|---|---|
+| `uploading` | The upload has not been confirmed |
+| `waiting` | Waiting for review |
+| `approved` | Available to everyone |
+| `refused` | Rejected in review. Final |
+| `expired` | Withdrawn after approval. Final |
+
+To publish a refused or expired tag again, an admin has to delete the version first.
+
+## Download
+
+**Download** redirects to a link that is valid for 5 minutes. Guests can only download approved versions.
+
+> **iOS:** distrobin stores and serves `.ipa` files, but downloading one on an iPhone does not install it. There is no over-the-air installation yet, so install it from a computer (Xcode or Apple Configurator) or with a sideloading tool, using a build signed for your devices. To distribute to external testers, use TestFlight.
+
+## Edit and delete
+
+Testers and admins can edit the tag and the changelog. The tag of a signed version cannot change. Only admins delete versions.

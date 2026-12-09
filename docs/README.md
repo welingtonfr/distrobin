@@ -1,0 +1,23 @@
+# Documentation
+
+## Run it
+
+- [Getting started](getting-started.md): run distrobin on your machine
+- [Configuration](configuration.md): environment variables and file storage
+- [Deployment](deployment.md): what you need for production
+
+## Features
+
+- [Users and roles](users-and-roles.md)
+- [Packages and categories](packages-and-categories.md)
+- [Versions](versions.md): upload, review and download
+- [Publishing from CI](publishing.md): tokens, GitHub Actions and the script
+- [App updates](app-updates.md): let your apps find and install new versions
+- [Abuse protection](abuse-protection.md): rate limits and caching
+- [Branding](branding.md): name, color and logo
+- [Languages](languages.md)
+
+## Reference
+
+- [HTTP API](api.md): routes and error codes
+- [Development](development.md): tests and project layout

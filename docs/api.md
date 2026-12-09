@@ -1,0 +1,118 @@
+# HTTP API
+
+Behind the web interface or the reverse proxy, the routes start with `/api`. The API itself serves them without the prefix.
+
+## Authentication
+
+| Kind | How | Used by |
+|---|---|---|
+| Session | Cookie set by `POST /auth/login` | People, through the web interface |
+| Publish token | `Authorization: Bearer dbp_…` | `/publish/*` only |
+| None | | Branding, update checks |
+
+The column **Who** below is the minimum [role](users-and-roles.md).
+
+## Session and users
+
+| Route | Who | Body |
+|---|---|---|
+| `POST /auth/login` | anyone | `email`, `password` |
+| `POST /auth/logout` | anyone | |
+| `GET /auth/me` | guest | |
+| `POST /auth/register` | admin | `name`, `email`, `password` |
+| `GET /users?page=1` | admin | |
+| `PATCH /users/{id}/role` | admin | `role` |
+
+## Categories
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /categories`, `GET /categories/{id}` | guest | |
+| `POST /categories` | admin | `name`, `order` |
+| `PUT /categories/{id}` | admin | `name`, `order` |
+| `DELETE /categories/{id}` | admin | |
+
+## Packages
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /packages`, `GET /packages/{id}` | guest | |
+| `POST /packages` | admin | `name`, `categoryId` (or `null`) |
+| `PUT /packages/{id}` | admin | `name`, `categoryId` (or `null`) |
+| `DELETE /packages/{id}` | admin | |
+| `GET /packages/{id}/logo` | guest | |
+| `POST /packages/{id}/logo/upload` | admin | |
+| `POST /packages/{id}/logo/complete` | admin | |
+| `PUT /packages/{id}/updates` | admin | `enabled`, `identifier`, `publicKey` |
+
+## Versions
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /packages/{id}/versions` | guest | |
+| `GET /versions/{id}` | guest | |
+| `GET /versions/{id}/download` | guest | |
+| `POST /packages/{id}/versions` | tester | `tag`, `platform`, `arch`, `filename`, `changelog` |
+| `POST /versions/{id}/complete` | tester | |
+| `PUT /versions/{id}` | tester | `tag`, `changelog` |
+| `PATCH /versions/{id}/status` | tester | `status` |
+| `DELETE /versions/{id}` | admin | |
+
+Guests only get approved versions.
+
+### Uploading a file
+
+1. Create the version. The answer has `version` and `uploadUrl`.
+2. `PUT` the file to `uploadUrl`.
+3. Call `complete`.
+
+Logos follow the same three steps.
+
+## Publish tokens
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /packages/{id}/tokens` | admin | |
+| `POST /packages/{id}/tokens` | admin | `name`, `days`, `autoApprove` |
+| `DELETE /tokens/{id}` | admin | |
+| `POST /publish/versions` | token | `tag`, `platform`, `arch`, `filename`, `changelog` |
+| `POST /publish/versions/{id}/complete` | token | `signature`, optional |
+
+`POST /publish/versions` also returns the `identifier` of the package, which is part of the [signed message](app-updates.md#verify-before-installing).
+
+## Branding
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /settings`, `GET /settings/logo` | anyone | |
+| `PUT /settings` | superadmin | `name`, `color` |
+| `POST /settings/logo/upload` | superadmin | |
+| `POST /settings/logo/complete` | superadmin | |
+| `DELETE /settings/logo` | superadmin | |
+
+## Updates
+
+| Route | Who |
+|---|---|
+| `GET /updates/{identifier}?platform=&arch=&current=` | anyone |
+
+See [App updates](app-updates.md).
+
+## Errors
+
+```json
+{ "code": "package_in_use", "message": "the package still has versions" }
+```
+
+Browsers sending a write request from another origin get a `403` in plain text.
+
+| Status | Code |
+|---|---|
+| 400 | `invalid_json`, `invalid_user`, `invalid_role`, `invalid_name`, `invalid_order`, `unknown_category`, `unknown_package`, `invalid_logo`, `invalid_settings`, `invalid_token_input`, `invalid_version`, `not_semver`, `invalid_signature`, `invalid_update_query`, `invalid_public_key`, `invalid_identifier` |
+| 401 | `unauthenticated`, `invalid_credentials`, `invalid_publish_token` |
+| 403 | `forbidden`, `own_role`, `role_denied` |
+| 404 | `user_not_found`, `category_not_found`, `package_not_found`, `version_not_found`, `token_not_found`, `no_logo`, `updates_unavailable` |
+| 409 | `email_taken`, `category_name_taken`, `category_in_use`, `package_name_taken`, `package_in_use`, `tag_taken`, `file_missing`, `logo_missing`, `invalid_transition`, `signed_tag`, `identifier_taken` |
+| 413 | `file_too_large` |
+| 429 | `too_many_requests` |
+| 500 | `internal_error` |
