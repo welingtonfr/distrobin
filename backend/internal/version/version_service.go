@@ -1,6 +1,7 @@
 package version
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
+	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
@@ -18,11 +20,14 @@ import (
 var (
 	ErrInvalidInput      = failure.New("invalid_version", "provide a tag (up to 50 characters), a valid platform, a file name and a changelog of up to 10000 characters")
 	ErrInvalidPackage    = failure.New("unknown_package", "package does not exist")
-	ErrTagTaken          = failure.New("tag_taken", "this tag already exists for the package on this platform")
+	ErrTagTaken          = failure.New("tag_taken", "this tag already exists for the package on this platform and architecture")
 	ErrNotFound          = failure.New("version_not_found", "version not found")
 	ErrNoFile            = failure.New("file_missing", "upload the file before confirming")
 	ErrTooLarge          = failure.New("file_too_large", "file too large")
 	ErrInvalidTransition = failure.New("invalid_transition", "status change not allowed")
+	ErrNotSemver         = failure.New("not_semver", "packages with updates enabled need a semantic version tag, such as 1.2.0")
+	ErrInvalidSignature  = failure.New("invalid_signature", "the signature does not match the file and the package public key")
+	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
 )
 
 // shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso
@@ -35,10 +40,11 @@ type Store interface {
 	Create(ctx context.Context, v Version) error
 	Update(ctx context.Context, v Version) error
 	UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error
-	MarkUploaded(ctx context.Context, versionID uuid.UUID, storagePath string) error
-	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, tag string) (Version, error)
+	MarkUploaded(ctx context.Context, v Version) error
+	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, tag string) (Version, error)
 	Resume(ctx context.Context, v Version) error
 	Delete(ctx context.Context, versionID uuid.UUID) error
+	UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error)
 }
 
 type Files interface {
@@ -46,6 +52,7 @@ type Files interface {
 	Copy(ctx context.Context, from, to string) (int64, error)
 	Remove(ctx context.Context, key string) error
 	DownloadURL(ctx context.Context, key, filename string) (string, error)
+	SHA256(ctx context.Context, key string) (string, error)
 }
 
 type Service struct {
@@ -72,9 +79,13 @@ func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bo
 func (s *Service) Create(ctx context.Context, v Version) (Version, string, error) {
 	v.Tag = strings.TrimSpace(v.Tag)
 	v.Filename = cleanName(v.Filename)
-	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() ||
+	v.Arch = cmp.Or(v.Arch, platform.Universal)
+	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() ||
 		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
 		return Version{}, "", ErrInvalidInput
+	}
+	if _, err := s.checkTag(ctx, v.PackageID, v.Tag); err != nil {
+		return Version{}, "", err
 	}
 	v.ID, v.Status = id.New(), Uploading
 	v.StoragePath = "uploads/" + v.ID.String() + "/" + v.Filename
@@ -90,7 +101,19 @@ func (s *Service) Create(ctx context.Context, v Version) (Version, string, error
 	return v, link, err
 }
 
+func (s *Service) checkTag(ctx context.Context, packageID uuid.UUID, tag string) (release.Policy, error) {
+	policy, err := s.store.UpdatePolicy(ctx, packageID)
+	if err == nil && policy.Enabled && !release.ValidVersion(tag) {
+		return policy, ErrNotSemver
+	}
+	return policy, err
+}
+
 func (s *Service) Complete(ctx context.Context, versionID uuid.UUID) (Version, error) {
+	return s.CompleteSigned(ctx, versionID, "")
+}
+
+func (s *Service) CompleteSigned(ctx context.Context, versionID uuid.UUID, signature string) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
 		return Version{}, err
@@ -111,12 +134,35 @@ func (s *Service) Complete(ctx context.Context, versionID uuid.UUID) (Version, e
 		s.removeFile(ctx, v.StoragePath)
 		return Version{}, ErrTooLarge
 	}
-	if err := s.store.MarkUploaded(ctx, v.ID, final); err != nil {
+	upload := v.StoragePath
+	v.StoragePath, v.Size, v.Signature = final, size, signature
+	if err := s.seal(ctx, v); err != nil {
 		s.removeFile(ctx, final)
 		return Version{}, err
 	}
-	s.removeFile(ctx, v.StoragePath)
+	s.removeFile(ctx, upload)
 	return s.store.Find(ctx, v.ID)
+}
+
+func (s *Service) seal(ctx context.Context, v Version) error {
+	sum, err := s.files.SHA256(ctx, v.StoragePath)
+	if err != nil {
+		return err
+	}
+	v.SHA256 = sum
+	if v.Signature != "" {
+		policy, err := s.store.UpdatePolicy(ctx, v.PackageID)
+		if err != nil {
+			return err
+		}
+		artifact := release.Artifact{
+			Identifier: policy.Identifier, Version: v.Tag, Platform: string(v.Platform), Arch: string(v.Arch), SHA256: v.SHA256,
+		}
+		if !release.Verify(policy.PublicKey, artifact, v.Signature) {
+			return ErrInvalidSignature
+		}
+	}
+	return s.store.MarkUploaded(ctx, v)
 }
 
 func (s *Service) Update(ctx context.Context, versionID uuid.UUID, tag, changelog string) (Version, error) {
@@ -127,6 +173,14 @@ func (s *Service) Update(ctx context.Context, versionID uuid.UUID, tag, changelo
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
 		return Version{}, err
+	}
+	if tag != v.Tag {
+		if v.Signature != "" {
+			return Version{}, ErrSignedTag
+		}
+		if _, err := s.checkTag(ctx, v.PackageID, tag); err != nil {
+			return Version{}, err
+		}
 	}
 	v.Tag, v.Changelog = tag, changelog
 	if err := s.store.Update(ctx, v); err != nil {

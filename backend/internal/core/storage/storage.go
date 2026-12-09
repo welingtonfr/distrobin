@@ -3,7 +3,10 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io"
 	"mime"
 	"net/url"
 	"time"
@@ -58,6 +61,19 @@ func (s *S3) Copy(ctx context.Context, from, to string) (int64, error) {
 	}
 	info, err := s.client.StatObject(ctx, s.bucket, to, minio.StatObjectOptions{})
 	return info.Size, err
+}
+
+func (s *S3) SHA256(ctx context.Context, key string) (string, error) {
+	object, err := s.client.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return "", err
+	}
+	defer object.Close()
+	sum := sha256.New()
+	if _, err := io.Copy(sum, object); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(sum.Sum(nil)), nil
 }
 
 func (s *S3) Remove(ctx context.Context, key string) error {

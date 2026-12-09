@@ -32,7 +32,8 @@ Each domain under `internal/` is a module with the same layering: `Controller` (
 
 - All routes and their role guards are declared in `cmd/api/routes.go`. Authorization that depends on the target (such as who may change whose role) lives in the service.
 - Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish tokens, only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.
-- Files never pass through the API: it returns presigned URLs, the client uploads to S3, then calls a `complete` endpoint that validates the object.
+- Files never pass through the API: it returns presigned URLs, the client uploads to S3, then calls a `complete` endpoint that validates the object and reads it back to compute its SHA-256.
+- `GET /updates/{identifier}` is public. The signed message is defined in `internal/core/release` and rebuilt by `scripts/publish.sh` and by client apps (see `README.md`), so changing it breaks all of them.
 - Records are soft deleted (`deleted_at`). Queries must filter on it, and uniqueness is enforced by partial indexes.
 - Migrations are numbered `backend/migrations/NNN_name.up.sql` files applied by the `migrate` service.
 

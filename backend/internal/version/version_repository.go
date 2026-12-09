@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/welingtonfr/distrobin/internal/core/db"
+	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
@@ -22,7 +23,8 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 const selectVersion = `SELECT id::text, tag, platform, filename, changelog, storage_path,
-	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, '') FROM versions`
+	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, ''),
+	arch, sha256, size, signature FROM versions`
 
 // shortcut: lista sem paginação, paginar se um pacote passar de algumas centenas de versões
 func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error) {
@@ -50,10 +52,10 @@ func (s *PostgresStore) Find(ctx context.Context, versionID uuid.UUID) (Version,
 
 func (s *PostgresStore) Create(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `WITH p AS (SELECT id FROM packages WHERE id = $8 AND deleted_at IS NULL FOR SHARE)
-		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status, token_id)
-		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9, NULLIF($10, '')::uuid FROM p`,
+		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status, token_id, arch)
+		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9, NULLIF($10, '')::uuid, $11 FROM p`,
 		v.ID.String(), v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
-		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.TokenID)
+		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.TokenID, string(v.Arch))
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidPackage
 	}
@@ -78,10 +80,11 @@ func (s *PostgresStore) UpdateStatus(ctx context.Context, versionID uuid.UUID, f
 	return err
 }
 
-func (s *PostgresStore) MarkUploaded(ctx context.Context, versionID uuid.UUID, storagePath string) error {
+func (s *PostgresStore) MarkUploaded(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx,
-		`UPDATE versions SET status = 'waiting', storage_path = $2, updated_at = now() WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
-		versionID.String(), storagePath)
+		`UPDATE versions SET status = 'waiting', storage_path = $2, sha256 = $3, size = $4, signature = $5, updated_at = now()
+		WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
+		v.ID.String(), v.StoragePath, v.SHA256, v.Size, v.Signature)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidTransition
 	}
@@ -96,10 +99,21 @@ func (s *PostgresStore) Delete(ctx context.Context, versionID uuid.UUID) error {
 	return err
 }
 
-func (s *PostgresStore) FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, tag string) (Version, error) {
+func (s *PostgresStore) UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error) {
+	var policy release.Policy
+	err := s.pool.QueryRow(ctx,
+		`SELECT updates_enabled, public_key, identifier FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID.String()).
+		Scan(&policy.Enabled, &policy.PublicKey, &policy.Identifier)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return policy, ErrInvalidPackage
+	}
+	return policy, err
+}
+
+func (s *PostgresStore) FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, tag string) (Version, error) {
 	rows, err := s.pool.Query(ctx,
-		selectVersion+` WHERE package_id = $1 AND platform = $2 AND tag = $3 AND deleted_at IS NULL`,
-		packageID.String(), string(p), strings.TrimSpace(tag))
+		selectVersion+` WHERE package_id = $1 AND platform = $2 AND arch = $3 AND tag = $4 AND deleted_at IS NULL`,
+		packageID.String(), string(p), string(a), strings.TrimSpace(tag))
 	if err != nil {
 		return Version{}, err
 	}
@@ -125,7 +139,8 @@ func scan(row pgx.CollectableRow) (Version, error) {
 	var v Version
 	var versionID, uploadedBy, packageID string
 	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
-		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.TokenID)
+		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.TokenID,
+		&v.Arch, &v.SHA256, &v.Size, &v.Signature)
 	if err != nil {
 		return v, err
 	}

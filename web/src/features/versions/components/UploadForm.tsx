@@ -12,7 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FormDialog } from "@/shared/components/form";
 import { useAction } from "@/shared/hooks/useAction";
-import { platforms, uploadVersion } from "../api";
+import { architectures, platforms, uploadVersion } from "../api";
 
 export function UploadForm({ packageId }: { packageId: string }) {
   const { t } = useTranslation()
@@ -28,6 +28,7 @@ export function UploadForm({ packageId }: { packageId: string }) {
       {
         tag: text("tag"),
         platform: text("platform"),
+        arch: text("arch"),
         changelog: text("changelog"),
       },
       file,
@@ -60,6 +61,21 @@ export function UploadForm({ packageId }: { packageId: string }) {
             {Object.entries(platforms).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="arch">{t("versions.arch")}</Label>
+        <Select name="arch" defaultValue="universal">
+          <SelectTrigger id="arch" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {architectures.map((value) => (
+              <SelectItem key={value} value={value}>
+                {value === "universal" ? t("versions.universal") : value}
               </SelectItem>
             ))}
           </SelectContent>
