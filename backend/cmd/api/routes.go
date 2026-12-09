@@ -2,11 +2,14 @@ package main
 
 import (
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/welingtonfr/distrobin/internal/auth"
 	"github.com/welingtonfr/distrobin/internal/category"
+	"github.com/welingtonfr/distrobin/internal/core/ratelimit"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
 	"github.com/welingtonfr/distrobin/internal/pkg"
 	"github.com/welingtonfr/distrobin/internal/settings"
@@ -24,7 +27,11 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	packages := pkg.NewModule(pool, files).Controller
 	versions := version.NewModule(pool, files).Controller
 
-	mux.HandleFunc("POST /auth/login", authModule.Controller.Login)
+	ipHeader := os.Getenv("CLIENT_IP_HEADER")
+	logins := ratelimit.New(20, time.Minute, ipHeader)
+	updateChecks := ratelimit.New(120, time.Minute, ipHeader)
+
+	mux.HandleFunc("POST /auth/login", logins.Limit(authModule.Controller.Login))
 	mux.HandleFunc("POST /auth/logout", authModule.Controller.Logout)
 	mux.HandleFunc("GET /auth/me", authModule.Middleware.Require(authModule.Controller.Me))
 
@@ -77,8 +84,12 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("PATCH /versions/{id}/status", testers(versions.SetStatus))
 	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))
 
-	updates := update.NewModule(pool, files).Controller
-	mux.HandleFunc("GET /updates/{identifier}", updates.Check)
+	cacheTTL, err := update.CacheTTL(os.Getenv("UPDATE_CACHE_TTL"))
+	if err != nil {
+		return err
+	}
+	updates := update.NewModule(pool, files, cacheTTL).Controller
+	mux.HandleFunc("GET /updates/{identifier}", updateChecks.Limit(updates.Check))
 	mux.HandleFunc("PUT /packages/{id}/updates", admin(updates.SavePolicy))
 
 	tokens := token.NewModule(pool).Controller

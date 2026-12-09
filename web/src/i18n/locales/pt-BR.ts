@@ -4,6 +4,7 @@ export const ptBR: typeof en = {
   languageName: 'Português',
   errors: {
     internal_error: 'Algo deu errado. Tente de novo.',
+    too_many_requests: 'Muitas requisições. Espere um instante e tente de novo.',
     invalid_json: 'Requisição inválida.',
     unauthenticated: 'Você não está autenticado.',
     forbidden: 'Você não tem permissão.',

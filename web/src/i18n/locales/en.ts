@@ -2,6 +2,7 @@ export const en = {
   languageName: 'English',
   errors: {
     internal_error: 'Something went wrong. Try again.',
+    too_many_requests: 'Too many requests. Wait a moment and try again.',
     invalid_json: 'Invalid request.',
     unauthenticated: 'You are not signed in.',
     forbidden: 'You do not have permission.',

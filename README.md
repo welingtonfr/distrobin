@@ -87,10 +87,21 @@ cd web && pnpm build && pnpm lint
 ## Not production ready yet
 
 - `docker-compose.yml` is for development only. The S3 mock accepts any credentials and the frontend runs the Vite dev server.
-- There is no rate limiting, neither on login nor on the public update check. Add it in the reverse proxy.
+- The built-in rate limit is only a brake against simple abuse (see below). It does not stop a distributed attack.
 - Signing out clears the cookie but does not revoke the token, which stays valid for up to 8 hours.
 
 For a deployment you need HTTPS and a reverse proxy that serves the built frontend (`web/dist`), forwards `/api/*` to the backend without the `/api` prefix, and falls back to `index.html` for other paths.
+
+## Abuse protection
+
+Each client address can try to sign in 20 times and check for updates 120 times per minute; beyond that the API answers `429` with `Retry-After`. Update checks are also cached for 5 minutes, so an approved or expired version takes up to that long to reach your apps. Set `UPDATE_CACHE_TTL` in `backend/.env` to change it, such as `30s` or `10m`; `0` turns the cache off.
+
+Behind a reverse proxy every request comes from the proxy, so all users would share one limit. Set `CLIENT_IP_HEADER` in `backend/.env` to the header your proxy fills with the real address, such as `X-Real-IP`, `X-Forwarded-For` (the last entry is used) or `CF-Connecting-IP`. Set it only if the proxy always overwrites or appends that header and the API cannot be reached without it, otherwise anyone can forge it.
+
+An address is not an identity: a company can share one, and a botnet has thousands. For a public instance:
+
+- Put a CDN or WAF in front, which is what handles a real DDoS.
+- Downloads go straight to the bucket and a link can be reused for 5 minutes, so this limit does not cap traffic. Prefer a provider without egress fees, such as Cloudflare R2, or set a billing alert.
 
 ## Publishing from GitHub Actions
 
