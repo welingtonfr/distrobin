@@ -78,7 +78,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))
 
 	updates := update.NewModule(pool, files).Controller
-	mux.HandleFunc("GET /updates/{id}", updates.Check)
+	mux.HandleFunc("GET /updates/{identifier}", updates.Check)
 	mux.HandleFunc("PUT /packages/{id}/updates", admin(updates.SavePolicy))
 
 	tokens := token.NewModule(pool).Controller

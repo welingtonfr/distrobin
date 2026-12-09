@@ -127,7 +127,7 @@ Your apps can ask distrobin whether there is a newer version, then download it o
    openssl pkey -in key.pem -pubout -out public.pem
    ```
 
-2. As an admin, open the package, go to **Updates**, enable it and paste `public.pem`.
+2. As an admin, open the package, go to **Updates**, choose an identifier such as `com.company.app`, paste `public.pem` and enable it.
 3. Save `key.pem` as a secret of your pipeline and pass it to the publish step:
 
    ```yaml
@@ -143,12 +143,14 @@ While updates are enabled:
 
 - Version tags must follow SemVer (`1.2.0` or `v1.2.0`).
 - Publish tokens do not approve on their own, even with **Approve automatically**.
-- Anyone who knows the package ID can see the newest approved version.
+- Anyone who knows or guesses the identifier can see the newest approved version and, if it is signed, download it.
+
+Use your app bundle ID or `applicationId` as the identifier. Apps ask by it, not by the internal package ID, so you can delete a package and create it again with the same identifier. Set the public key again, create a new publish token and publish the versions. Changing the identifier cuts off installed apps, and versions signed under the old one only notify.
 
 ### Check for an update
 
 ```
-GET /api/updates/{packageId}?platform=windows&arch=x64&current=1.0.0
+GET /api/updates/{identifier}?platform=windows&arch=x64&current=1.0.0
 ```
 
 No sign-in is needed. `platform` is `linux`, `windows`, `macos`, `android` or `ios`. When there is nothing newer the answer is `{"update":false}`. Otherwise:
@@ -177,11 +179,11 @@ distrobin checks the signature on upload, but an app that trusts the answer blin
 
 1. Check that `version` is newer than the one running, so that an old signed build cannot be pushed back.
 2. Compute the SHA-256 of the downloaded file.
-3. Build this message, each line ending in `\n`, using your own package ID and platform:
+3. Build this message, each line ending in `\n`, using your own identifier and platform:
 
    ```
    distrobin-update-v1
-   {packageId}
+   {identifier}
    {version}
    {platform}
    {arch}

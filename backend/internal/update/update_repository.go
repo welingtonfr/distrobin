@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/welingtonfr/distrobin/internal/core/db"
 	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
@@ -20,21 +21,30 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-func (s *PostgresStore) Policy(ctx context.Context, packageID uuid.UUID) (release.Policy, error) {
+func (s *PostgresStore) Find(ctx context.Context, identifier string) (uuid.UUID, release.Policy, error) {
+	var packageID string
 	var policy release.Policy
 	err := s.pool.QueryRow(ctx,
-		`SELECT updates_enabled, public_key FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID.String()).
-		Scan(&policy.Enabled, &policy.PublicKey)
+		`SELECT id::text, updates_enabled, public_key, identifier FROM packages
+		WHERE identifier = $1 AND identifier <> '' AND deleted_at IS NULL`, identifier).
+		Scan(&packageID, &policy.Enabled, &policy.PublicKey, &policy.Identifier)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return policy, ErrUnavailable
+		return uuid.UUID{}, policy, ErrUnavailable
 	}
-	return policy, err
+	if err != nil {
+		return uuid.UUID{}, policy, err
+	}
+	parsed, err := uuid.Parse(packageID)
+	return parsed, policy, err
 }
 
 func (s *PostgresStore) SavePolicy(ctx context.Context, packageID uuid.UUID, policy release.Policy) error {
 	tag, err := s.pool.Exec(ctx,
-		`UPDATE packages SET updates_enabled = $2, public_key = $3, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
-		packageID.String(), policy.Enabled, policy.PublicKey)
+		`UPDATE packages SET updates_enabled = $2, public_key = $3, identifier = $4, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
+		packageID.String(), policy.Enabled, policy.PublicKey, policy.Identifier)
+	if db.Is(err, db.UniqueViolation) {
+		return ErrIdentifierTaken
+	}
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrUnavailable
 	}

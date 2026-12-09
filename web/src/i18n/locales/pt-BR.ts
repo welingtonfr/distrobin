@@ -43,6 +43,8 @@ export const ptBR: typeof en = {
     not_semver: 'Pacotes com atualizações ativas exigem uma tag de versão como 1.2.0.',
     invalid_signature: 'A assinatura não confere com o arquivo e a chave pública do pacote.',
     signed_tag: 'A tag de uma versão assinada não pode mudar.',
+    invalid_identifier: 'O identificador deve ter o formato com.empresa.app.',
+    identifier_taken: 'Outro pacote já usa esse identificador.',
   },
   common: {
     loading: 'Carregando…',
@@ -186,7 +188,10 @@ export const ptBR: typeof en = {
   updates: {
     title: 'Atualizações',
     enable: 'Permitir que os apps busquem atualizações',
-    enableHint: 'Quem souber o ID do pacote consegue ver a versão aprovada mais nova. As tags precisam seguir SemVer, e tokens de publicação deixam de aprovar sozinhos.',
+    enableHint: 'Quem souber ou adivinhar o identificador consegue ver e baixar a versão aprovada mais nova. As tags precisam seguir SemVer, e tokens de publicação deixam de aprovar sozinhos.',
+    identifier: 'Identificador',
+    identifierHint: 'Use o bundle ID ou applicationId do seu app. Ele continua o mesmo ainda que você apague o pacote e crie de novo.',
+    identifierChanged: 'Os apps instalados continuam pedindo o identificador antigo e deixam de receber atualizações.',
     publicKey: 'Chave pública (Ed25519, PEM)',
     publicKeyHint: 'Sem chave ou sem assinatura, os apps só são avisados de que existe versão nova.',
     saved: 'Atualizações configuradas',

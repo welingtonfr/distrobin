@@ -102,8 +102,8 @@ func (s *PostgresStore) Delete(ctx context.Context, versionID uuid.UUID) error {
 func (s *PostgresStore) UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error) {
 	var policy release.Policy
 	err := s.pool.QueryRow(ctx,
-		`SELECT updates_enabled, public_key FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID.String()).
-		Scan(&policy.Enabled, &policy.PublicKey)
+		`SELECT updates_enabled, public_key, identifier FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID.String()).
+		Scan(&policy.Enabled, &policy.PublicKey, &policy.Identifier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return policy, ErrInvalidPackage
 	}

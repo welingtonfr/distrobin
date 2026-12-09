@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { Package } from '@/features/packages/api'
@@ -20,14 +22,19 @@ function Snippet({ title, code }: { title: string; code: string }) {
 
 export function UpdateSettings({ of }: { of: Package }) {
   const { t } = useTranslation()
+  const [identifier, setIdentifier] = useState(of.identifier)
   const save = useAction(
     (data: FormData) =>
       api.put(`packages/${of.id}/updates`, {
-        json: { enabled: data.has('enabled'), publicKey: String(data.get('publicKey') ?? '') },
+        json: {
+          enabled: data.has('enabled'),
+          identifier,
+          publicKey: String(data.get('publicKey') ?? ''),
+        },
       }),
     t('updates.saved'),
   )
-  const endpoint = `${window.location.origin}/api/updates/${of.id}?platform=windows&arch=x64&current=1.0.0`
+  const endpoint = `${window.location.origin}/api/updates/${of.identifier}?platform=windows&arch=x64&current=1.0.0`
 
   return (
     <section aria-label={t('updates.title')} className="max-w-2xl space-y-6 py-6">
@@ -45,6 +52,22 @@ export function UpdateSettings({ of }: { of: Package }) {
             <span className="block text-muted-foreground">{t('updates.enableHint')}</span>
           </span>
         </label>
+        <div className="space-y-2">
+          <Label htmlFor="identifier">{t('updates.identifier')}</Label>
+          <Input
+            id="identifier"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            maxLength={155}
+            spellCheck={false}
+            placeholder="com.company.app"
+            className="font-mono"
+          />
+          <p className="text-sm text-muted-foreground">{t('updates.identifierHint')}</p>
+          {of.identifier && identifier.trim() !== of.identifier && (
+            <p role="alert" className="text-sm text-destructive">{t('updates.identifierChanged')}</p>
+          )}
+        </div>
         <div className="space-y-2">
           <Label htmlFor="publicKey">{t('updates.publicKey')}</Label>
           <Textarea

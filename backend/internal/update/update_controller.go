@@ -22,17 +22,12 @@ func NewController(service *Service) *Controller {
 }
 
 func (c *Controller) Check(w http.ResponseWriter, r *http.Request) {
-	packageID, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrUnavailable)
-		return
-	}
 	params := r.URL.Query()
 	result, err := c.service.Check(r.Context(), Query{
-		PackageID: packageID,
-		Platform:  platform.Platform(params.Get("platform")),
-		Arch:      platform.Arch(params.Get("arch")),
-		Current:   params.Get("current"),
+		Identifier: r.PathValue("identifier"),
+		Platform:   platform.Platform(params.Get("platform")),
+		Arch:       platform.Arch(params.Get("arch")),
+		Current:    params.Get("current"),
 	})
 	if err != nil {
 		fail(w, err)
@@ -64,6 +59,9 @@ func fail(w http.ResponseWriter, err error) {
 		ErrUnavailable:  http.StatusNotFound,
 		ErrInvalidQuery: http.StatusBadRequest,
 		ErrInvalidKey:   http.StatusBadRequest,
+
+		ErrInvalidIdentifier: http.StatusBadRequest,
+		ErrIdentifierTaken:   http.StatusConflict,
 	} {
 		if errors.Is(err, target) {
 			failure.Write(w, status, target)

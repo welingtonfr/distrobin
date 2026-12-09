@@ -20,7 +20,9 @@ type fakeStore struct {
 	releases []Release
 }
 
-func (f fakeStore) Policy(context.Context, uuid.UUID) (release.Policy, error) { return f.policy, nil }
+func (f fakeStore) Find(context.Context, string) (uuid.UUID, release.Policy, error) {
+	return uuid.NewV7(), f.policy, nil
+}
 func (f fakeStore) Approved(context.Context, uuid.UUID, platform.Platform) ([]Release, error) {
 	return f.releases, nil
 }
@@ -39,9 +41,9 @@ func TestCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: encoded}))
-	packageID := uuid.NewV7()
+	const identifier = "com.example.app"
 	signed := func(version string, arch platform.Arch) Release {
-		artifact := release.Artifact{PackageID: packageID.String(), Version: version, Platform: "linux", Arch: string(arch), SHA256: "abc"}
+		artifact := release.Artifact{Identifier: identifier, Version: version, Platform: "linux", Arch: string(arch), SHA256: "abc"}
 		return Release{
 			Version: version, Arch: arch, SHA256: "abc", StoragePath: version + "-" + string(arch),
 			Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(private, artifact.Message())),
@@ -67,8 +69,8 @@ func TestCheck(t *testing.T) {
 		{"bad signature only notifies", "1.0.0", []Release{tampered}, "3.0.0", ""},
 	}
 	for _, c := range cases {
-		service := NewService(fakeStore{policy: release.Policy{Enabled: true, PublicKey: key}, releases: c.releases}, fakeFiles{})
-		got, err := service.Check(context.Background(), Query{PackageID: packageID, Platform: platform.Linux, Arch: platform.X64, Current: c.current})
+		service := NewService(fakeStore{policy: release.Policy{Enabled: true, PublicKey: key, Identifier: identifier}, releases: c.releases}, fakeFiles{})
+		got, err := service.Check(context.Background(), Query{Identifier: identifier, Platform: platform.Linux, Arch: platform.X64, Current: c.current})
 		if err != nil || got.Update != (c.version != "") || got.Version != c.version || got.URL != c.url {
 			t.Errorf("%s: %+v %v", c.name, got, err)
 		}
@@ -77,5 +79,10 @@ func TestCheck(t *testing.T) {
 	disabled := NewService(fakeStore{}, fakeFiles{})
 	if _, err := disabled.Check(context.Background(), Query{}); err != ErrUnavailable {
 		t.Errorf("disabled package: %v", err)
+	}
+	for _, invalid := range []string{"", "app", "com..app", "com.example/app"} {
+		if err := disabled.SavePolicy(context.Background(), uuid.NewV7(), release.Policy{Enabled: true, Identifier: invalid}); err != ErrInvalidIdentifier {
+			t.Errorf("accepted identifier %q: %v", invalid, err)
+		}
 	}
 }

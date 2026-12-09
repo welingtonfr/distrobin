@@ -16,4 +16,5 @@ type Package struct {
 
 	UpdatesEnabled bool   `json:"updatesEnabled"`
 	PublicKey      string `json:"publicKey"`
+	Identifier     string `json:"identifier"`
 }

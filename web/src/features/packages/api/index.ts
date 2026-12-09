@@ -9,6 +9,7 @@ export type Package = {
   updatedAt: string
   updatesEnabled: boolean
   publicKey: string
+  identifier: string
 }
 
 export const usePackages = () =>

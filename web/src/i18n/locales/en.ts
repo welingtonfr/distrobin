@@ -41,6 +41,8 @@ export const en = {
     not_semver: 'Packages with updates enabled need a version tag such as 1.2.0.',
     invalid_signature: 'The signature does not match the file and the package public key.',
     signed_tag: 'The tag of a signed version cannot change.',
+    invalid_identifier: 'The identifier must look like com.company.app.',
+    identifier_taken: 'Another package already uses this identifier.',
   },
   common: {
     loading: 'Loading…',
@@ -184,7 +186,10 @@ export const en = {
   updates: {
     title: 'Updates',
     enable: 'Let apps check for updates',
-    enableHint: 'Anyone who knows the package ID can see the newest approved version. Version tags must follow SemVer, and publish tokens no longer approve on their own.',
+    enableHint: 'Anyone who knows or guesses the identifier can see and download the newest approved version. Version tags must follow SemVer, and publish tokens no longer approve on their own.',
+    identifier: 'Identifier',
+    identifierHint: 'Use your app bundle ID or applicationId. It stays the same even if you delete the package and create it again.',
+    identifierChanged: 'Installed apps keep asking for the old identifier and will stop receiving updates.',
     publicKey: 'Public key (Ed25519, PEM)',
     publicKeyHint: 'Without a key or a signature, apps are only told that a new version exists.',
     saved: 'Update settings saved',

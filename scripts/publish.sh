@@ -29,7 +29,7 @@ sign() {
   printf '%s\n' "$DISTROBIN_SIGNING_KEY" >"$key"
   {
     echo distrobin-update-v1
-    jq -er '.version | .packageId, .tag, .platform, .arch' <<<"$created"
+    jq -er '.identifier, (.version | .tag, .platform, .arch)' <<<"$created"
     openssl dgst -sha256 -r "$FILE" | cut -d ' ' -f 1
   } | tr -d '\r' >"$message"
   openssl pkeyutl -sign -rawin -inkey "$key" -in "$message" | openssl base64 -A

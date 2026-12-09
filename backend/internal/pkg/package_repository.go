@@ -19,7 +19,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-const selectPackage = `SELECT id::text, name, category_id::text, created_at, updated_at, COALESCE(logo_path, ''), updates_enabled, public_key FROM packages`
+const selectPackage = `SELECT id::text, name, category_id::text, created_at, updated_at, COALESCE(logo_path, ''), updates_enabled, public_key, identifier FROM packages`
 
 // shortcut: lista sem paginação, paginar se passar de algumas centenas
 func (s *PostgresStore) List(ctx context.Context) ([]Package, error) {
@@ -105,7 +105,7 @@ func scan(row pgx.CollectableRow) (Package, error) {
 	var p Package
 	var packageID string
 	var categoryID *string
-	err := row.Scan(&packageID, &p.Name, &categoryID, &p.CreatedAt, &p.UpdatedAt, &p.LogoPath, &p.UpdatesEnabled, &p.PublicKey)
+	err := row.Scan(&packageID, &p.Name, &categoryID, &p.CreatedAt, &p.UpdatedAt, &p.LogoPath, &p.UpdatesEnabled, &p.PublicKey, &p.Identifier)
 	if err != nil {
 		return p, err
 	}

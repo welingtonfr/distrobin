@@ -38,6 +38,11 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 	return existing, link, nil
 }
 
+func (s *Service) Identifier(ctx context.Context, packageID uuid.UUID) (string, error) {
+	policy, err := s.store.UpdatePolicy(ctx, packageID)
+	return policy.Identifier, err
+}
+
 func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t token.Token, signature string) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
@@ -81,8 +86,13 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	identifier, err := c.service.Identifier(r.Context(), t.PackageID)
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
-	response.JSON(w, http.StatusCreated, map[string]any{"version": v, "uploadUrl": link})
+	response.JSON(w, http.StatusCreated, map[string]any{"version": v, "uploadUrl": link, "identifier": identifier})
 }
 
 func (c *Controller) PublishComplete(w http.ResponseWriter, r *http.Request) {

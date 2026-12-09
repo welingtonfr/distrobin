@@ -5,26 +5,34 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"regexp"
 	"strings"
 
 	"golang.org/x/mod/semver"
 )
 
 type Policy struct {
-	Enabled   bool   `json:"enabled"`
-	PublicKey string `json:"publicKey"`
+	Enabled    bool   `json:"enabled"`
+	PublicKey  string `json:"publicKey"`
+	Identifier string `json:"identifier"`
 }
 
 type Artifact struct {
-	PackageID string
-	Version   string
-	Platform  string
-	Arch      string
-	SHA256    string
+	Identifier string
+	Version    string
+	Platform   string
+	Arch       string
+	SHA256     string
+}
+
+var identifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$`)
+
+func ValidIdentifier(identifier string) bool {
+	return len(identifier) <= 155 && identifierPattern.MatchString(identifier)
 }
 
 func (a Artifact) Message() []byte {
-	return []byte(strings.Join([]string{"distrobin-update-v1", a.PackageID, a.Version, a.Platform, a.Arch, a.SHA256}, "\n") + "\n")
+	return []byte(strings.Join([]string{"distrobin-update-v1", a.Identifier, a.Version, a.Platform, a.Arch, a.SHA256}, "\n") + "\n")
 }
 
 func ParsePublicKey(text string) (ed25519.PublicKey, bool) {
@@ -42,7 +50,7 @@ func ParsePublicKey(text string) (ed25519.PublicKey, bool) {
 
 func Verify(publicKey string, artifact Artifact, signature string) bool {
 	key, ok := ParsePublicKey(publicKey)
-	if !ok {
+	if !ok || artifact.Identifier == "" {
 		return false
 	}
 	decoded, err := base64.StdEncoding.DecodeString(signature)

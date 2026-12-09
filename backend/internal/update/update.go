@@ -14,6 +14,9 @@ var (
 	ErrUnavailable  = failure.New("updates_unavailable", "updates are not available for this package")
 	ErrInvalidQuery = failure.New("invalid_update_query", "provide a valid platform, arch and current semantic version")
 	ErrInvalidKey   = failure.New("invalid_public_key", "the public key must be an Ed25519 key in PEM format")
+
+	ErrInvalidIdentifier = failure.New("invalid_identifier", "the identifier must look like com.company.app")
+	ErrIdentifierTaken   = failure.New("identifier_taken", "another package already uses this identifier")
 )
 
 type Release struct {
@@ -28,10 +31,10 @@ type Release struct {
 }
 
 type Query struct {
-	PackageID uuid.UUID
-	Platform  platform.Platform
-	Arch      platform.Arch
-	Current   string
+	Identifier string
+	Platform   platform.Platform
+	Arch       platform.Arch
+	Current    string
 }
 
 type Result struct {
@@ -47,7 +50,7 @@ type Result struct {
 }
 
 type Store interface {
-	Policy(ctx context.Context, packageID uuid.UUID) (release.Policy, error)
+	Find(ctx context.Context, identifier string) (uuid.UUID, release.Policy, error)
 	SavePolicy(ctx context.Context, packageID uuid.UUID, policy release.Policy) error
 	Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Release, error)
 }
@@ -70,11 +73,15 @@ func (s *Service) SavePolicy(ctx context.Context, packageID uuid.UUID, policy re
 	if _, ok := release.ParsePublicKey(policy.PublicKey); policy.PublicKey != "" && !ok {
 		return ErrInvalidKey
 	}
+	policy.Identifier = strings.TrimSpace(policy.Identifier)
+	if (policy.Enabled || policy.Identifier != "") && !release.ValidIdentifier(policy.Identifier) {
+		return ErrInvalidIdentifier
+	}
 	return s.store.SavePolicy(ctx, packageID, policy)
 }
 
 func (s *Service) Check(ctx context.Context, q Query) (Result, error) {
-	policy, err := s.store.Policy(ctx, q.PackageID)
+	packageID, policy, err := s.store.Find(ctx, q.Identifier)
 	if err != nil {
 		return Result{}, err
 	}
@@ -84,7 +91,7 @@ func (s *Service) Check(ctx context.Context, q Query) (Result, error) {
 	if !q.Platform.Valid() || !q.Arch.Valid() || !release.ValidVersion(q.Current) {
 		return Result{}, ErrInvalidQuery
 	}
-	candidates, err := s.store.Approved(ctx, q.PackageID, q.Platform)
+	candidates, err := s.store.Approved(ctx, packageID, q.Platform)
 	if err != nil {
 		return Result{}, err
 	}
@@ -123,7 +130,7 @@ func offerable(q Query, c Release) bool {
 func (s *Service) describe(ctx context.Context, q Query, policy release.Policy, r Release) (Result, error) {
 	result := Result{Update: true, Version: r.Version, Changelog: r.Changelog}
 	artifact := release.Artifact{
-		PackageID: q.PackageID.String(), Version: r.Version, Platform: string(q.Platform), Arch: string(r.Arch), SHA256: r.SHA256,
+		Identifier: policy.Identifier, Version: r.Version, Platform: string(q.Platform), Arch: string(r.Arch), SHA256: r.SHA256,
 	}
 	if !release.Verify(policy.PublicKey, artifact, r.Signature) {
 		return result, nil

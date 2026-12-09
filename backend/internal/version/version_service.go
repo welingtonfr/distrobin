@@ -156,7 +156,7 @@ func (s *Service) seal(ctx context.Context, v Version) error {
 			return err
 		}
 		artifact := release.Artifact{
-			PackageID: v.PackageID.String(), Version: v.Tag, Platform: string(v.Platform), Arch: string(v.Arch), SHA256: v.SHA256,
+			Identifier: policy.Identifier, Version: v.Tag, Platform: string(v.Platform), Arch: string(v.Arch), SHA256: v.SHA256,
 		}
 		if !release.Verify(policy.PublicKey, artifact, v.Signature) {
 			return ErrInvalidSignature
