@@ -51,7 +51,7 @@ func TestUpdatePackageRules(t *testing.T) {
 	if err != nil || v.Arch != platform.Universal {
 		t.Fatalf("create: %+v %v", v, err)
 	}
-	for name, want := range map[string]string{"app.AppImage": "appimage", "C:\dir\setup.EXE": "exe", "a": "", "a.b c": "", "x.tar.gz": "gz"} {
+	for name, want := range map[string]string{"app.AppImage": "appimage", `C:\dir\setup.EXE`: "exe", "a": "", "a.b c": "", "x.tar.gz": "gz"} {
 		if got := formatOf(name); got != want {
 			t.Errorf("formatOf(%q) = %q, want %q", name, got, want)
 		}
