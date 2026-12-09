@@ -33,12 +33,17 @@ var (
 
 var validFormat = regexp.MustCompile(`^[a-z0-9]{1,16}$`)
 
+const (
+	defaultPage = 50
+	maxPage     = 100
+)
+
 // shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso
 const maxSize = 500 << 20
 
 // Store: Create devolve ErrTagTaken e ErrInvalidPackage; UpdateStatus e MarkUploaded só gravam se o status não tiver mudado.
 type Store interface {
-	List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error)
+	List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error)
 	Find(ctx context.Context, versionID uuid.UUID) (Version, error)
 	Create(ctx context.Context, v Version) error
 	Update(ctx context.Context, v Version) error
@@ -67,8 +72,41 @@ func NewService(store Store, files Files) *Service {
 	return &Service{store: store, files: files}
 }
 
-func (s *Service) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error) {
-	return s.store.List(ctx, packageID, onlyApproved)
+func (s *Service) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) (Page, error) {
+	if before != "" {
+		if _, err := uuid.Parse(before); err != nil {
+			return Page{}, ErrInvalidInput
+		}
+	}
+	if limit < 1 || limit > maxPage {
+		limit = defaultPage
+	}
+	rows, err := s.store.List(ctx, packageID, onlyApproved, before, limit+1)
+	if err != nil {
+		return Page{}, err
+	}
+	return paginate(rows, limit), nil
+}
+
+type Page struct {
+	Items []Version `json:"items"`
+	Next  string    `json:"next,omitempty"`
+}
+
+func paginate(rows []Version, limit int) Page {
+	page := Page{Items: []Version{}}
+	tags, current := 0, ""
+	for _, v := range rows {
+		if tags == 0 || v.Tag != current {
+			tags, current = tags+1, v.Tag
+		}
+		if tags > limit {
+			page.Next = page.Items[len(page.Items)-1].ID.String()
+			break
+		}
+		page.Items = append(page.Items, v)
+	}
+	return page
 }
 
 func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (Version, error) {

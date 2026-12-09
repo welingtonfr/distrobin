@@ -26,12 +26,17 @@ const selectVersion = `SELECT id::text, tag, platform, filename, changelog, stor
 	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, ''),
 	arch, sha256, size, signature, format FROM versions`
 
-// shortcut: lista sem paginação, paginar se um pacote passar de algumas centenas de versões
-func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool) ([]Version, error) {
+const visible = `package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved')`
+
+func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error) {
 	// ids são UUIDv7, então ordenar por id é ordenar por data
 	rows, err := s.pool.Query(ctx,
-		selectVersion+` WHERE package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved') ORDER BY id DESC`,
-		packageID.String(), onlyApproved)
+		selectVersion+` WHERE `+visible+` AND tag IN (
+			SELECT tag FROM versions WHERE `+visible+` GROUP BY tag
+			HAVING $3 = '' OR min(id::text) < $3
+			ORDER BY min(id::text) DESC LIMIT $4)
+		ORDER BY min(id::text) OVER (PARTITION BY tag) DESC, id DESC`,
+		packageID.String(), onlyApproved, before, limit)
 	if err != nil {
 		return nil, err
 	}

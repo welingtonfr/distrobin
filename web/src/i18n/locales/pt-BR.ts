@@ -57,6 +57,7 @@ export const ptBR: typeof en = {
     wait: 'Aguarde…',
     close: 'Fechar',
     choose: 'Escolha',
+    loadMore: 'Carregar mais',
     name: 'Nome',
     email: 'E-mail',
     password: 'Senha',

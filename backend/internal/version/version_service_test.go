@@ -65,6 +65,20 @@ func TestUpdatePackageRules(t *testing.T) {
 	}
 }
 
+func TestPaginate(t *testing.T) {
+	rows := []Version{{Tag: "3"}, {Tag: "2"}, {Tag: "2"}, {Tag: "1"}}
+	for i := range rows {
+		rows[i].ID = uuid.New()
+	}
+	page := paginate(rows, 2)
+	if len(page.Items) != 3 || page.Next != rows[2].ID.String() {
+		t.Errorf("cut a tag or lost the cursor: %d items, next %q", len(page.Items), page.Next)
+	}
+	if last := paginate(rows, 3); len(last.Items) != 4 || last.Next != "" {
+		t.Errorf("last page: %d items, next %q", len(last.Items), last.Next)
+	}
+}
+
 func TestUploadFlow(t *testing.T) {
 	ctx := context.Background()
 	store, files := &fakeStore{}, &fakeFiles{copyErr: storage.ErrNotFound}

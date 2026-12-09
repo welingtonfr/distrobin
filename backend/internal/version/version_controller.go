@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/auth"
@@ -26,12 +27,14 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	versions, err := c.service.List(r.Context(), packageID, onlyApproved(r))
+	query := r.URL.Query()
+	limit, _ := strconv.Atoi(query.Get("limit"))
+	page, err := c.service.List(r.Context(), packageID, onlyApproved(r), query.Get("before"), limit)
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	response.JSON(w, http.StatusOK, versions)
+	response.JSON(w, http.StatusOK, page)
 }
 
 func (c *Controller) Find(w http.ResponseWriter, r *http.Request) {

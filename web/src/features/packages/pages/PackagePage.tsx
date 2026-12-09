@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { canTest, isAdmin, useUser } from "@/features/auth/api";
 import { PublishTokens } from "@/features/tokens/components/PublishTokens";
 import { UpdateSettings } from "@/features/updates/components/UpdateSettings";
-import type { Version } from "@/features/versions/api";
+import type { VersionPage } from "@/features/versions/api";
 import { UploadForm } from "@/features/versions/components/UploadForm";
 import { VersionRow } from "@/features/versions/components/VersionRow";
 import { api, errorMessage } from "@/shared/api";
@@ -15,6 +15,8 @@ import { useAction } from "@/shared/hooks/useAction";
 import { usePackages } from "../api";
 import { PackageForm } from "../components/PackageForm";
 import { LogoForm, PackageLogo } from "../components/PackageLogo";
+
+const versionsPageSize = 30;
 
 export function PackagePage() {
   const { t } = useTranslation();
@@ -29,10 +31,18 @@ export function PackagePage() {
   const navigate = useNavigate();
   const packages = usePackages();
 
-  const versions = useQuery({
+  const versions = useInfiniteQuery({
     queryKey: ["versions", packageId],
-    queryFn: () => api.get(`packages/${packageId}/versions`).json<Version[]>(),
+    initialPageParam: "",
+    queryFn: ({ pageParam }) =>
+      api
+        .get(`packages/${packageId}/versions`, {
+          searchParams: { limit: versionsPageSize, before: pageParam },
+        })
+        .json<VersionPage>(),
+    getNextPageParam: (last) => last.next,
   });
+  const versionList = versions.data?.pages.flatMap((page) => page.items);
 
   const remove = useAction(async () => {
     await api.delete(`packages/${packageId}`);
@@ -95,12 +105,22 @@ export function PackagePage() {
               {errorMessage(versions.error)}
             </p>
           )}
-          {versions.data?.length === 0 && (
+          {versionList?.length === 0 && (
             <p className="py-6 text-muted-foreground">{t("versions.empty")}</p>
           )}
-          {versions.data?.map((v) => (
+          {versionList?.map((v) => (
             <VersionRow key={v.id} version={v} />
           ))}
+          {versions.hasNextPage && (
+            <Button
+              variant="outline"
+              className="mt-6"
+              disabled={versions.isFetchingNextPage}
+              onClick={() => versions.fetchNextPage()}
+            >
+              {t("common.loadMore")}
+            </Button>
+          )}
         </TabsContent>
         {isAdmin(user) && (
           <TabsContent value="tokens" forceMount>

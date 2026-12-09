@@ -21,6 +21,8 @@ export type Version = {
   status: Status
 }
 
+export type VersionPage = { items: Version[]; next?: string }
+
 function putWithProgress(url: string, file: File, onProgress: (percent: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest()

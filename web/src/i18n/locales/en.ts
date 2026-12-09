@@ -55,6 +55,7 @@ export const en = {
     wait: 'Please wait…',
     close: 'Close',
     choose: 'Choose',
+    loadMore: 'Load more',
     name: 'Name',
     email: 'Email',
     password: 'Password',

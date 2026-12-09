@@ -49,7 +49,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 
 | Route | Who | Body |
 |---|---|---|
-| `GET /packages/{id}/versions` | guest | |
+| `GET /packages/{id}/versions` | guest | query `limit` (tags per page, default 50, max 100) and `before` (cursor: the lowest version id of the last tag returned). Returns `{ "items": [...], "next": "..." }`; pass `next` as `before` to get the following page, and it is absent on the last one. A page holds every file of its tags |
 | `GET /versions/{id}` | guest | |
 | `GET /versions/{id}/download` | guest | |
 | `POST /packages/{id}/versions` | tester | `tag`, `platform`, `arch`, `filename`, `changelog` |
