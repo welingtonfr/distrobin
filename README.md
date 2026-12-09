@@ -5,6 +5,7 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 - Packages grouped into ordered categories, each with an optional logo
 - Direct uploads and downloads through S3 presigned URLs (AWS S3, Cloudflare R2 or compatible)
 - Review flow: `uploading` → `waiting` → `approved` / `refused`, and `approved` → `expired`
+- [Update checks for your apps](#app-updates), with signed downloads
 - Role-based access, cookie sessions, soft deletes
 - Name, accent color and logo editable in the admin panel
 
@@ -12,7 +13,7 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 
 The interface is available in English (default) and Portuguese. It follows the browser language and can be changed on screen. To add a language, create a file in `web/src/i18n/locales` and register it in `web/src/i18n/index.ts`.
 
-API errors are JSON with a stable `code` and an English `message`, such as `{"code":"tag_taken","message":"this tag already exists for the package on this platform"}`. The interface translates them by `code`.
+API errors are JSON with a stable `code` and an English `message`, such as `{"code":"tag_taken","message":"this tag already exists for the package on this platform and architecture"}`. The interface translates them by `code`.
 
 ## Stack
 
@@ -86,7 +87,7 @@ cd web && pnpm build && pnpm lint
 ## Not production ready yet
 
 - `docker-compose.yml` is for development only. The S3 mock accepts any credentials and the frontend runs the Vite dev server.
-- There is no login rate limiting.
+- There is no rate limiting, neither on login nor on the public update check. Add it in the reverse proxy.
 - Signing out clears the cookie but does not revoke the token, which stays valid for up to 8 hours.
 
 For a deployment you need HTTPS and a reverse proxy that serves the built frontend (`web/dist`), forwards `/api/*` to the backend without the `/api` prefix, and falls back to `index.html` for other paths.
@@ -110,6 +111,88 @@ For a deployment you need HTTPS and a reverse proxy that serves the built fronte
 A token works for a single package and can only upload. Versions wait for approval unless the token was created with **Approve automatically**; treat such a token as production access. Re-running a failed job resumes the interrupted upload.
 
 Both your instance and its S3 bucket must be reachable from the runner. Other CI systems can run `scripts/publish.sh` directly.
+
+Use `arch` (`x64`, `arm64` or `universal`, the default) when you build one file per processor. The same tag can exist once for each platform and architecture.
+
+## App updates
+
+Your apps can ask distrobin whether there is a newer version, then download it or tell the user.
+
+### Set it up
+
+1. Create a signing key pair. The private key stays with you; distrobin never receives it.
+
+   ```bash
+   openssl genpkey -algorithm ed25519 -out key.pem
+   openssl pkey -in key.pem -pubout -out public.pem
+   ```
+
+2. As an admin, open the package, go to **Updates**, enable it and paste `public.pem`.
+3. Save `key.pem` as a secret of your pipeline and pass it to the publish step:
+
+   ```yaml
+       arch: x64
+       signing-key: ${{ secrets.DISTROBIN_SIGNING_KEY }}
+   ```
+
+   Without the GitHub Action, set `DISTROBIN_SIGNING_KEY` and `ARCH` for `scripts/publish.sh`. Signing needs OpenSSL 3; the `openssl` that ships with macOS is LibreSSL and cannot do it.
+
+4. Approve the version.
+
+While updates are enabled:
+
+- Version tags must follow SemVer (`1.2.0` or `v1.2.0`).
+- Publish tokens do not approve on their own, even with **Approve automatically**.
+- Anyone who knows the package ID can see the newest approved version.
+
+### Check for an update
+
+```
+GET /api/updates/{packageId}?platform=windows&arch=x64&current=1.0.0
+```
+
+No sign-in is needed. `platform` is `linux`, `windows`, `macos`, `android` or `ios`. When there is nothing newer the answer is `{"update":false}`. Otherwise:
+
+```json
+{
+  "update": true,
+  "version": "1.2.0",
+  "changelog": "Fixes",
+  "arch": "x64",
+  "filename": "app.exe",
+  "size": 10485760,
+  "sha256": "9f86d081…",
+  "signature": "base64…",
+  "url": "https://temporary-download-url"
+}
+```
+
+A version without a valid signature, such as one uploaded in the browser, only returns `update`, `version` and `changelog`: tell the user, but do not install it. Pre-releases are offered only to apps that already run a pre-release. Changing the public key makes versions signed with the old one fall back to this form.
+
+The SHA-256 is computed by the server from the stored file.
+
+### What your app must do before installing
+
+distrobin checks the signature on upload, but an app that trusts the answer blindly is not protected if the server is compromised. Ship the public key inside the app and:
+
+1. Check that `version` is newer than the one running, so that an old signed build cannot be pushed back.
+2. Compute the SHA-256 of the downloaded file.
+3. Build this message, each line ending in `\n`, using your own package ID and platform:
+
+   ```
+   distrobin-update-v1
+   {packageId}
+   {version}
+   {platform}
+   {arch}
+   {sha256}
+   ```
+
+4. Verify `signature` (base64, Ed25519) over that message with the embedded public key.
+
+The changelog is not signed.
+
+On Android the app can download the APK and ask the user to install it. On iOS it can only notify.
 
 ## License
 

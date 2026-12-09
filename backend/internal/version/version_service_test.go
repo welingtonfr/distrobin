@@ -5,20 +5,26 @@ import (
 	"testing"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
 type fakeStore struct {
 	Store
-	saved Version
-	err   error
+	saved  Version
+	err    error
+	policy release.Policy
 }
 
 func (f *fakeStore) Create(_ context.Context, v Version) error { f.saved = v; return f.err }
-func (f *fakeStore) MarkUploaded(_ context.Context, _ uuid.UUID, p string) error {
-	f.saved.StoragePath, f.saved.Status = p, Waiting
+func (f *fakeStore) MarkUploaded(_ context.Context, v Version) error {
+	f.saved = v
+	f.saved.Status = Waiting
 	return nil
+}
+func (f *fakeStore) UpdatePolicy(context.Context, uuid.UUID) (release.Policy, error) {
+	return f.policy, nil
 }
 func (f *fakeStore) Find(context.Context, uuid.UUID) (Version, error) { return f.saved, nil }
 
@@ -31,6 +37,28 @@ type fakeFiles struct {
 func (f *fakeFiles) UploadURL(_ context.Context, key string) (string, error) { return key, nil }
 func (f *fakeFiles) Copy(context.Context, string, string) (int64, error)     { return f.size, f.copyErr }
 func (f *fakeFiles) Remove(context.Context, string) error                    { return nil }
+func (f *fakeFiles) SHA256(context.Context, string) (string, error)          { return "abc", nil }
+
+func TestUpdatePackageRules(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeStore{policy: release.Policy{Enabled: true}}
+	service := NewService(store, &fakeFiles{size: 1})
+
+	if _, _, err := service.Create(ctx, Version{Tag: "latest", Platform: platform.Linux, Filename: "a"}); err != ErrNotSemver {
+		t.Errorf("accepted a tag that is not semver: %v", err)
+	}
+	v, _, err := service.Create(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a"})
+	if err != nil || v.Arch != platform.Universal {
+		t.Fatalf("create: %+v %v", v, err)
+	}
+	if _, err := service.CompleteSigned(ctx, v.ID, "forged"); err != ErrInvalidSignature {
+		t.Errorf("accepted a forged signature: %v", err)
+	}
+	done, err := service.Complete(ctx, v.ID)
+	if err != nil || done.SHA256 != "abc" || done.Size != 1 {
+		t.Errorf("hash was not stored: %+v %v", done, err)
+	}
+}
 
 func TestUploadFlow(t *testing.T) {
 	ctx := context.Background()

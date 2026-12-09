@@ -19,6 +19,13 @@ inputs:
   changelog:
     description: Release notes
     required: false
+  arch:
+    description: x64, arm64 or universal
+    required: false
+    default: universal
+  signing-key:
+    description: Ed25519 private key in PEM, to sign the file for app updates (store it as a secret)
+    required: false
 runs:
   using: composite
   steps:
@@ -31,4 +38,6 @@ runs:
         PLATFORM: ${{ inputs.platform }}
         FILE: ${{ inputs.file }}
         CHANGELOG: ${{ inputs.changelog }}
+        ARCH: ${{ inputs.arch }}
+        DISTROBIN_SIGNING_KEY: ${{ inputs.signing-key }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/publish.sh"

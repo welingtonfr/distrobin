@@ -39,6 +39,7 @@ export function VersionRow({ version }: { version: Version }) {
         <p className="flex items-center gap-2 text-xs text-muted-foreground uppercase">
           <PlatformIcon platform={version.platform} />
           {platforms[version.platform]}
+          {version.arch !== 'universal' && ` · ${version.arch}`}
         </p>
         <p className="flex items-center gap-2 text-xs uppercase">
           <span aria-hidden className={`size-2.5 ${statusColor[version.status]}`} />
@@ -48,6 +49,12 @@ export function VersionRow({ version }: { version: Version }) {
       <div className="min-w-0 space-y-3">
         {version.changelog && <p className="text-sm whitespace-pre-wrap">{version.changelog}</p>}
         <p className="font-mono text-xs break-all text-muted-foreground">{version.filename}</p>
+        {version.sha256 && (
+          <p className="font-mono text-xs break-all text-muted-foreground">
+            SHA-256 {version.sha256}
+            {version.signature && <span className="ml-2 text-primary uppercase">{t('versions.signed')}</span>}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {version.status !== 'uploading' && (
             <Button size="sm" asChild>

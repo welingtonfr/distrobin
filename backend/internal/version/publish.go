@@ -1,6 +1,7 @@
 package version
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -20,7 +21,7 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 	if !errors.Is(err, ErrTagTaken) {
 		return created, link, err
 	}
-	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, v.Tag)
+	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, cmp.Or(v.Arch, platform.Universal), v.Tag)
 	if findErr != nil || existing.Status != Uploading || existing.TokenID == "" {
 		return Version{}, "", err
 	}
@@ -37,7 +38,7 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 	return existing, link, nil
 }
 
-func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t token.Token) (Version, error) {
+func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t token.Token, signature string) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
 		return Version{}, err
@@ -45,8 +46,12 @@ func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t to
 	if v.PackageID != t.PackageID || v.TokenID != t.ID.String() {
 		return Version{}, ErrNotFound
 	}
-	done, err := s.Complete(ctx, versionID)
+	done, err := s.CompleteSigned(ctx, versionID, signature)
 	if err != nil || !t.AutoApprove {
+		return done, err
+	}
+	policy, err := s.store.UpdatePolicy(ctx, t.PackageID)
+	if err != nil || policy.Enabled {
 		return done, err
 	}
 	return s.SetStatus(ctx, versionID, Approved)
@@ -63,12 +68,13 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 		Platform  platform.Platform `json:"platform"`
 		Changelog string            `json:"changelog"`
 		Filename  string            `json:"filename"`
+		Arch      platform.Arch     `json:"arch"`
 	}](w, r)
 	if !ok {
 		return
 	}
 	v, link, err := c.service.Publish(r.Context(), Version{
-		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename,
+		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch,
 		PackageID: t.PackageID, UploadedBy: t.CreatedBy, TokenID: t.ID.String(),
 	})
 	if err != nil {
@@ -89,7 +95,17 @@ func (c *Controller) PublishComplete(w http.ResponseWriter, r *http.Request) {
 		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
 	}
-	v, err := c.service.CompletePublish(r.Context(), versionID, t)
+	var body struct {
+		Signature string `json:"signature"`
+	}
+	if r.ContentLength != 0 {
+		if body, ok = request.Decode[struct {
+			Signature string `json:"signature"`
+		}](w, r); !ok {
+			return
+		}
+	}
+	v, err := c.service.CompletePublish(r.Context(), versionID, t, body.Signature)
 	if err != nil {
 		fail(w, err)
 		return

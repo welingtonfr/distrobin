@@ -11,6 +11,7 @@ import (
 	"github.com/welingtonfr/distrobin/internal/pkg"
 	"github.com/welingtonfr/distrobin/internal/settings"
 	"github.com/welingtonfr/distrobin/internal/token"
+	"github.com/welingtonfr/distrobin/internal/update"
 	"github.com/welingtonfr/distrobin/internal/version"
 )
 
@@ -75,6 +76,10 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("PUT /versions/{id}", testers(versions.Update))
 	mux.HandleFunc("PATCH /versions/{id}/status", testers(versions.SetStatus))
 	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))
+
+	updates := update.NewModule(pool, files).Controller
+	mux.HandleFunc("GET /updates/{id}", updates.Check)
+	mux.HandleFunc("PUT /packages/{id}/updates", admin(updates.SavePolicy))
 
 	tokens := token.NewModule(pool).Controller
 	mux.HandleFunc("GET /packages/{id}/tokens", admin(tokens.List))

@@ -33,6 +33,10 @@ type Version struct {
 	TokenID     string            `json:"tokenId,omitempty"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
+	Arch        platform.Arch     `json:"arch"`
+	SHA256      string            `json:"sha256,omitempty"`
+	Size        int64             `json:"size,omitempty"`
+	Signature   string            `json:"signature,omitempty"`
 }
 
 var transitions = map[Status][]Status{

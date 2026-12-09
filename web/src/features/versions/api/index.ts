@@ -4,10 +4,15 @@ import { api } from '@/shared/api'
 export type Status = 'uploading' | 'waiting' | 'approved' | 'refused' | 'expired'
 export const platforms = { linux: 'Linux', windows: 'Windows', macos: 'macOS', android: 'Android', ios: 'iOS' }
 export type Platform = keyof typeof platforms
+export const architectures = ['universal', 'x64', 'arm64'] as const
+export type Arch = (typeof architectures)[number]
 export type Version = {
   id: string
   tag: string
   platform: Platform
+  arch: Arch
+  sha256?: string
+  signature?: string
   filename: string
   changelog: string
   uploadedBy: string
@@ -32,7 +37,7 @@ function putWithProgress(url: string, file: File, onProgress: (percent: number) 
 
 export async function uploadVersion(
   packageId: string,
-  input: { tag: string; platform: string; changelog: string },
+  input: { tag: string; platform: string; arch: string; changelog: string },
   file: File,
   onProgress: (percent: number) => void,
 ) {

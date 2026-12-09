@@ -5,13 +5,15 @@ import (
 	"testing"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
 	"github.com/welingtonfr/distrobin/internal/token"
 )
 
 type publishStore struct {
 	Store
-	saved *Version
+	saved   *Version
+	updates bool
 }
 
 func (p *publishStore) Create(_ context.Context, v Version) error {
@@ -22,12 +24,16 @@ func (p *publishStore) Create(_ context.Context, v Version) error {
 	return nil
 }
 func (p *publishStore) Find(context.Context, uuid.UUID) (Version, error) { return *p.saved, nil }
-func (p *publishStore) FindByTag(context.Context, uuid.UUID, platform.Platform, string) (Version, error) {
+func (p *publishStore) FindByTag(context.Context, uuid.UUID, platform.Platform, platform.Arch, string) (Version, error) {
 	return *p.saved, nil
 }
+func (p *publishStore) UpdatePolicy(context.Context, uuid.UUID) (release.Policy, error) {
+	return release.Policy{Enabled: p.updates}, nil
+}
 func (p *publishStore) Resume(_ context.Context, v Version) error { p.saved = &v; return nil }
-func (p *publishStore) MarkUploaded(_ context.Context, _ uuid.UUID, path string) error {
-	p.saved.StoragePath, p.saved.Status = path, Waiting
+func (p *publishStore) MarkUploaded(_ context.Context, v Version) error {
+	p.saved = &v
+	p.saved.Status = Waiting
 	return nil
 }
 func (p *publishStore) UpdateStatus(_ context.Context, _ uuid.UUID, _, to Status) error {
@@ -53,10 +59,10 @@ func TestPublish(t *testing.T) {
 		}
 		other := key
 		other.ID = uuid.NewV7()
-		if _, err := service.CompletePublish(ctx, first.ID, other); err != ErrNotFound {
+		if _, err := service.CompletePublish(ctx, first.ID, other, ""); err != ErrNotFound {
 			t.Errorf("outro token confirmou: %v", err)
 		}
-		done, err := service.CompletePublish(ctx, first.ID, key)
+		done, err := service.CompletePublish(ctx, first.ID, key, "")
 		want := map[bool]Status{false: Waiting, true: Approved}[auto]
 		if err != nil || done.Status != want {
 			t.Errorf("auto=%v: %v %v", auto, done.Status, err)
@@ -64,6 +70,17 @@ func TestPublish(t *testing.T) {
 		if _, _, err := service.Publish(ctx, input); err != ErrTagTaken {
 			t.Errorf("tag concluída foi sobrescrita: %v", err)
 		}
+	}
+
+	updating := &publishStore{updates: true}
+	guarded := NewService(updating, &fakeFiles{size: 1})
+	auto := token.Token{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: true}
+	pending, _, err := guarded.Publish(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", PackageID: auto.PackageID, TokenID: auto.ID.String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done, err := guarded.CompletePublish(ctx, pending.ID, auto, ""); err != nil || done.Status != Waiting {
+		t.Errorf("auto approved a package with updates enabled: %v %v", done.Status, err)
 	}
 
 	store := &publishStore{saved: &Version{Status: Uploading}}

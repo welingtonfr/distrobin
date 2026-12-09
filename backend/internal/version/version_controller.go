@@ -62,6 +62,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		Platform  platform.Platform `json:"platform"`
 		Changelog string            `json:"changelog"`
 		Filename  string            `json:"filename"`
+		Arch      platform.Arch     `json:"arch"`
 	}](w, r)
 	if !ok {
 		return
@@ -73,6 +74,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		Filename:   body.Filename,
 		PackageID:  packageID,
 		UploadedBy: user.ID,
+		Arch:       body.Arch,
 	})
 	if err != nil {
 		fail(w, err)
@@ -187,6 +189,9 @@ func fail(w http.ResponseWriter, err error) {
 		ErrInvalidTransition: http.StatusConflict,
 		ErrNoFile:            http.StatusConflict,
 		ErrTooLarge:          http.StatusRequestEntityTooLarge,
+		ErrNotSemver:         http.StatusBadRequest,
+		ErrInvalidSignature:  http.StatusBadRequest,
+		ErrSignedTag:         http.StatusConflict,
 		ErrNotFound:          http.StatusNotFound,
 	} {
 		if errors.Is(err, target) {

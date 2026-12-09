@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { canTest, isAdmin, useUser } from '@/features/auth/api'
 import { PublishTokens } from '@/features/tokens/components/PublishTokens'
+import { UpdateSettings } from '@/features/updates/components/UpdateSettings'
 import type { Version } from '@/features/versions/api'
 import { UploadForm } from '@/features/versions/components/UploadForm'
 import { VersionRow } from '@/features/versions/components/VersionRow'
@@ -20,7 +21,8 @@ export function PackagePage() {
   const { packageId = '' } = useParams()
   const user = useUser()
   const [params, setParams] = useSearchParams()
-  const tab = isAdmin(user) && params.get('tab') === 'tokens' ? 'tokens' : 'versions'
+  const requested = params.get('tab')
+  const tab = isAdmin(user) && (requested === 'tokens' || requested === 'updates') ? requested : 'versions'
   const navigate = useNavigate()
   const packages = usePackages()
   const versions = useQuery({
@@ -61,6 +63,7 @@ export function PackagePage() {
         <TabsList>
           <TabsTrigger value="versions">{t('versions.title')}</TabsTrigger>
           {isAdmin(user) && <TabsTrigger value="tokens">{t('tokens.title')}</TabsTrigger>}
+          {isAdmin(user) && <TabsTrigger value="updates">{t('updates.title')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="versions">
           {versions.isPending && <p className="py-6 text-muted-foreground">{t('common.loading')}</p>}
@@ -71,6 +74,11 @@ export function PackagePage() {
         {isAdmin(user) && (
           <TabsContent value="tokens" forceMount>
             <PublishTokens key={packageId} packageId={packageId} />
+          </TabsContent>
+        )}
+        {isAdmin(user) && (
+          <TabsContent value="updates" forceMount>
+            <UpdateSettings key={packageId} of={current} />
           </TabsContent>
         )}
       </Tabs>

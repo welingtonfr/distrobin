@@ -1,7 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, uploadImage } from '@/shared/api'
 
-export type Package = { id: string; name: string; categoryId: string | null; hasLogo: boolean; updatedAt: string }
+export type Package = {
+  id: string
+  name: string
+  categoryId: string | null
+  hasLogo: boolean
+  updatedAt: string
+  updatesEnabled: boolean
+  publicKey: string
+}
 
 export const usePackages = () =>
   useQuery({ queryKey: ['packages'], queryFn: () => api.get('packages').json<Package[]>() })
