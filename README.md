@@ -2,6 +2,16 @@
 
 Self-hosted, white-label distribution of app binaries. Publish versions of your packages for Linux, Windows, macOS, Android and iOS, review them, and let your users and your apps download them.
 
+![Versions of a package, with platform, status and SHA-256](docs/images/versions.png)
+
+## Screenshots
+
+| Packages | App updates |
+|---|---|
+| ![Packages grouped by category](docs/images/packages.png) | ![Update settings of a package](docs/images/updates.png) |
+| **Dark theme** | **Publish tokens** |
+| ![Versions in the dark theme](docs/images/versions-dark.png) | ![Publish tokens of a package](docs/images/publish-tokens.png) |
+
 ## Features
 
 - [Packages and categories](docs/packages-and-categories.md), each package with an optional logo

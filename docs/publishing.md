@@ -6,6 +6,8 @@ A pipeline can upload versions with a publish token.
 
 As an admin, open the package, go to **Publish tokens** and create one. It is shown only once.
 
+![Publish tokens of a package](images/publish-tokens.png)
+
 - A token works for a single package and can only upload.
 - It lasts from 1 to 365 days and can be revoked at any time.
 - It stops working if the package is deleted or if the admin who created it is no longer an admin.

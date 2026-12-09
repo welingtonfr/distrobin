@@ -38,6 +38,8 @@ The first command starts the database, applies the migrations and starts the sto
 | API | http://localhost:8081 |
 | S3 mock | http://localhost:9090 |
 
+![Sign-in screen](images/sign-in.png)
+
 ## 3. Publish your first version
 
 1. Sign in at http://localhost:5173.

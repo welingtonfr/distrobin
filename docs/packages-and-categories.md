@@ -9,6 +9,8 @@ A **package** is one app or binary you distribute. It holds the [versions](versi
 - Use the search field on **Packages** to filter by name.
 - A package can only be deleted after its versions are deleted. Its publish tokens stop working.
 
+![Packages grouped by category](images/packages.png)
+
 The package page has these tabs:
 
 | Tab | Visible to | Content |
@@ -24,6 +26,8 @@ Categories group packages on the home page. Manage them under **Categories**.
 - The name has 1 to 100 characters and is unique.
 - The order is a number from 0 to 9999. The lowest comes first.
 - A category that still has packages cannot be deleted.
+
+![List of categories with their order](images/categories.png)
 
 ## Package logo
 

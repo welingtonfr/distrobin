@@ -16,6 +16,8 @@ The same tag can exist once for each combination of platform and architecture.
 
 Testers and admins use **Upload version** on the package page, or a [pipeline](publishing.md).
 
+![Upload version form](images/upload.png)
+
 The file goes straight from the browser to the bucket. When it arrives, the server checks the size, computes the SHA-256 and moves the version to `waiting`. The hash is shown on the version.
 
 If the upload was interrupted after the file reached the bucket, the version stays as **Incomplete upload** and can be finished with **Confirm upload**. Otherwise, delete it and upload again.
@@ -36,6 +38,8 @@ uploading → waiting → approved → expired
 | `approved` | Available to everyone |
 | `refused` | Rejected in review. Final |
 | `expired` | Withdrawn after approval. Final |
+
+![Versions waiting for review and approved](images/versions.png)
 
 To publish a refused or expired tag again, an admin has to delete the version first.
 

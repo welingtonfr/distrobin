@@ -21,6 +21,8 @@ Admins find them under **Users**:
 - Change a role. It takes effect on the next request of that user.
 - The list is paginated, 20 per page.
 
+![List of users and their roles](images/users.png)
+
 Two rules protect the installation:
 
 - Nobody can change their own role.

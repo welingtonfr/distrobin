@@ -25,6 +25,8 @@ As an admin, open the package and go to **Updates**:
 - **Public key:** the content of `public.pem`. Without it, apps are only notified.
 - **Let apps check for updates:** turn it on.
 
+![Update settings of a package](images/updates.png)
+
 While updates are enabled:
 
 - Version tags must follow SemVer (`1.2.0` or `v1.2.0`).
