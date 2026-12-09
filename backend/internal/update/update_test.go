@@ -76,6 +76,17 @@ func TestCheck(t *testing.T) {
 		}
 	}
 
+	deb, appImage := signed("2.0.0", platform.X64), signed("2.0.0", platform.X64)
+	deb.Format, appImage.Format = "deb", "appimage"
+	deb.StoragePath, appImage.StoragePath = "deb", "appimage"
+	formats := NewService(fakeStore{policy: release.Policy{Enabled: true, PublicKey: key, Identifier: identifier}, releases: []Release{deb, appImage}}, fakeFiles{})
+	for format, url := range map[string]string{"appimage": "appimage", "deb": "deb", "rpm": ""} {
+		got, err := formats.Check(context.Background(), Query{Identifier: identifier, Platform: platform.Linux, Arch: platform.X64, Format: format, Current: "1.0.0"})
+		if err != nil || got.URL != url {
+			t.Errorf("format %s: %+v %v", format, got, err)
+		}
+	}
+
 	disabled := NewService(fakeStore{}, fakeFiles{})
 	if _, err := disabled.Check(context.Background(), Query{}); err != ErrUnavailable {
 		t.Errorf("disabled package: %v", err)

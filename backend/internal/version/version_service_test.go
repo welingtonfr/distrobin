@@ -51,6 +51,12 @@ func TestUpdatePackageRules(t *testing.T) {
 	if err != nil || v.Arch != platform.Universal {
 		t.Fatalf("create: %+v %v", v, err)
 	}
+	if _, _, err := service.Create(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", Format: "Bad Format!"}); err != ErrInvalidInput {
+		t.Errorf("accepted an invalid format: %v", err)
+	}
+	if f, _, err := service.Create(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", Format: " AppImage "}); err != nil || f.Format != "appimage" {
+		t.Errorf("format was not normalized: %+v %v", f, err)
+	}
 	if _, err := service.CompleteSigned(ctx, v.ID, "forged"); err != ErrInvalidSignature {
 		t.Errorf("accepted a forged signature: %v", err)
 	}

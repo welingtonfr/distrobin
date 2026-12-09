@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"uuid"
 
@@ -21,7 +22,7 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 	if !errors.Is(err, ErrTagTaken) {
 		return created, link, err
 	}
-	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, cmp.Or(v.Arch, platform.Universal), v.Tag)
+	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, cmp.Or(v.Arch, platform.Universal), strings.ToLower(strings.TrimSpace(v.Format)), v.Tag)
 	if findErr != nil || existing.Status != Uploading || existing.TokenID == "" {
 		return Version{}, "", err
 	}
@@ -74,12 +75,13 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 		Changelog string            `json:"changelog"`
 		Filename  string            `json:"filename"`
 		Arch      platform.Arch     `json:"arch"`
+		Format    string            `json:"format"`
 	}](w, r)
 	if !ok {
 		return
 	}
 	v, link, err := c.service.Publish(r.Context(), Version{
-		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch,
+		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch, Format: body.Format,
 		PackageID: t.PackageID, UploadedBy: t.CreatedBy, TokenID: t.ID.String(),
 	})
 	if err != nil {

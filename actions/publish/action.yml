@@ -23,6 +23,9 @@ inputs:
     description: x64, arm64 or universal
     required: false
     default: universal
+  format:
+    description: File format within the platform, such as deb or appimage
+    required: false
   signing-key:
     description: Ed25519 private key in PEM, to sign the file for app updates (store it as a secret)
     required: false
@@ -39,5 +42,6 @@ runs:
         FILE: ${{ inputs.file }}
         CHANGELOG: ${{ inputs.changelog }}
         ARCH: ${{ inputs.arch }}
+        FORMAT: ${{ inputs.format }}
         DISTROBIN_SIGNING_KEY: ${{ inputs.signing-key }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/publish.sh"

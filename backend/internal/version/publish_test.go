@@ -24,7 +24,7 @@ func (p *publishStore) Create(_ context.Context, v Version) error {
 	return nil
 }
 func (p *publishStore) Find(context.Context, uuid.UUID) (Version, error) { return *p.saved, nil }
-func (p *publishStore) FindByTag(context.Context, uuid.UUID, platform.Platform, platform.Arch, string) (Version, error) {
+func (p *publishStore) FindByTag(context.Context, uuid.UUID, platform.Platform, platform.Arch, string, string) (Version, error) {
 	return *p.saved, nil
 }
 func (p *publishStore) UpdatePolicy(context.Context, uuid.UUID) (release.Policy, error) {

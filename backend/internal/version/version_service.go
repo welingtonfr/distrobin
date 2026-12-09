@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"path"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 	"uuid"
@@ -30,6 +31,8 @@ var (
 	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
 )
 
+var validFormat = regexp.MustCompile(`^[a-z0-9.]{0,16}$`)
+
 // shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso
 const maxSize = 500 << 20
 
@@ -41,7 +44,7 @@ type Store interface {
 	Update(ctx context.Context, v Version) error
 	UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error
 	MarkUploaded(ctx context.Context, v Version) error
-	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, tag string) (Version, error)
+	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, format, tag string) (Version, error)
 	Resume(ctx context.Context, v Version) error
 	Delete(ctx context.Context, versionID uuid.UUID) error
 	UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error)
@@ -80,7 +83,8 @@ func (s *Service) Create(ctx context.Context, v Version) (Version, string, error
 	v.Tag = strings.TrimSpace(v.Tag)
 	v.Filename = cleanName(v.Filename)
 	v.Arch = cmp.Or(v.Arch, platform.Universal)
-	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() ||
+	v.Format = strings.ToLower(strings.TrimSpace(v.Format))
+	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() || !validFormat.MatchString(v.Format) ||
 		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
 		return Version{}, "", ErrInvalidInput
 	}

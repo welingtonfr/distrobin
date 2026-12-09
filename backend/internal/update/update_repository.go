@@ -53,7 +53,7 @@ func (s *PostgresStore) SavePolicy(ctx context.Context, packageID uuid.UUID, pol
 
 func (s *PostgresStore) Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Release, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT tag, arch, changelog, filename, storage_path, sha256, signature, size FROM versions
+		`SELECT tag, arch, changelog, filename, storage_path, sha256, signature, size, format FROM versions
 		WHERE package_id = $1 AND platform = $2 AND status = 'approved' AND deleted_at IS NULL ORDER BY id DESC`,
 		packageID.String(), string(p))
 	if err != nil {

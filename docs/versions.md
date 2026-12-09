@@ -7,10 +7,11 @@ A version is one file of a package, for one platform and architecture.
 | Tag | Up to 50 characters. Must follow SemVer while [updates](app-updates.md) are enabled |
 | Platform | `linux`, `windows`, `macos`, `android` or `ios` |
 | Architecture | `x64`, `arm64` or `universal` (default) |
+| Format | Optional, up to 16 lowercase letters, digits or dots, such as `deb` or `appimage`. Tells apart files of the same platform and architecture |
 | Changelog | Optional, up to 10000 characters |
 | File | Up to 500 MB |
 
-The same tag can exist once for each combination of platform and architecture.
+The same tag can exist once for each combination of platform, architecture and format.
 
 ## Upload
 

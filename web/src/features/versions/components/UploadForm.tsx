@@ -29,6 +29,7 @@ export function UploadForm({ packageId }: { packageId: string }) {
         tag: text("tag"),
         platform: text("platform"),
         arch: text("arch"),
+        format: text("format"),
         changelog: text("changelog"),
       },
       file,
@@ -81,6 +82,12 @@ export function UploadForm({ packageId }: { packageId: string }) {
           </SelectContent>
         </Select>
       </div>
+      <Field
+        label={t("versions.format")}
+        name="format"
+        placeholder="deb"
+        maxLength={16}
+      />
       <div className="space-y-2">
         <Label htmlFor="changelog">Changelog</Label>
         <Textarea id="changelog" name="changelog" maxLength={10000} />

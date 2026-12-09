@@ -11,6 +11,7 @@ export type Version = {
   tag: string
   platform: Platform
   arch: Arch
+  format?: string
   sha256?: string
   signature?: string
   filename: string
@@ -37,7 +38,7 @@ function putWithProgress(url: string, file: File, onProgress: (percent: number) 
 
 export async function uploadVersion(
   packageId: string,
-  input: { tag: string; platform: string; arch: string; changelog: string },
+  input: { tag: string; platform: string; arch: string; format: string; changelog: string },
   file: File,
   onProgress: (percent: number) => void,
 ) {

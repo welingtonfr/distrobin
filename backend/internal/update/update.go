@@ -28,6 +28,7 @@ type Release struct {
 	SHA256      string
 	Signature   string
 	Size        int64
+	Format      string
 }
 
 type Query struct {
@@ -35,6 +36,7 @@ type Query struct {
 	Platform   platform.Platform
 	Arch       platform.Arch
 	Current    string
+	Format     string
 }
 
 type Result struct {
@@ -42,6 +44,7 @@ type Result struct {
 	Version   string        `json:"version,omitempty"`
 	Changelog string        `json:"changelog,omitempty"`
 	Arch      platform.Arch `json:"arch,omitempty"`
+	Format    string        `json:"format,omitempty"`
 	Filename  string        `json:"filename,omitempty"`
 	Size      int64         `json:"size,omitempty"`
 	SHA256    string        `json:"sha256,omitempty"`
@@ -121,7 +124,8 @@ func newestFor(q Query, candidates []Release) (Release, bool) {
 }
 
 func offerable(q Query, c Release) bool {
-	return (c.Arch == q.Arch || c.Arch == platform.Universal) &&
+	return (q.Format == "" || c.Format == q.Format) &&
+		(c.Arch == q.Arch || c.Arch == platform.Universal) &&
 		release.ValidVersion(c.Version) &&
 		release.Compare(c.Version, q.Current) > 0 &&
 		(!release.Prerelease(c.Version) || release.Prerelease(q.Current))
@@ -139,7 +143,7 @@ func (s *Service) describe(ctx context.Context, q Query, policy release.Policy, 
 	if err != nil {
 		return Result{}, err
 	}
-	result.Arch, result.Filename, result.Size = r.Arch, r.Filename, r.Size
+	result.Arch, result.Format, result.Filename, result.Size = r.Arch, r.Format, r.Filename, r.Size
 	result.SHA256, result.Signature, result.URL = r.SHA256, r.Signature, link
 	return result, nil
 }

@@ -40,6 +40,7 @@ export function VersionRow({ version }: { version: Version }) {
           <PlatformIcon platform={version.platform} />
           {platforms[version.platform]}
           {version.arch !== 'universal' && ` · ${version.arch}`}
+          {version.format && ` · ${version.format}`}
         </p>
         <p className="flex items-center gap-2 text-xs uppercase">
           <span aria-hidden className={`size-2.5 ${statusColor[version.status]}`} />

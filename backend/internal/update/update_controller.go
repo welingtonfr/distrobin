@@ -28,6 +28,7 @@ func (c *Controller) Check(w http.ResponseWriter, r *http.Request) {
 		Platform:   platform.Platform(params.Get("platform")),
 		Arch:       platform.Arch(params.Get("arch")),
 		Current:    params.Get("current"),
+		Format:     params.Get("format"),
 	})
 	if err != nil {
 		fail(w, err)

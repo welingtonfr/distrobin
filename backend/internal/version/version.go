@@ -37,6 +37,7 @@ type Version struct {
 	SHA256      string            `json:"sha256,omitempty"`
 	Size        int64             `json:"size,omitempty"`
 	Signature   string            `json:"signature,omitempty"`
+	Format      string            `json:"format,omitempty"`
 }
 
 var transitions = map[Status][]Status{
