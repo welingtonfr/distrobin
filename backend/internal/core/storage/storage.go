@@ -20,6 +20,7 @@ var ErrNotFound = errors.New("arquivo não encontrado no bucket")
 type S3 struct {
 	client *minio.Client
 	bucket string
+	cdn    *cdn
 }
 
 func FromEnv(getenv func(string) string) (*S3, error) {
@@ -36,7 +37,11 @@ func FromEnv(getenv func(string) string) (*S3, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &S3{client: client, bucket: bucket}, nil
+	cdn, err := cdnFromEnv(getenv)
+	if err != nil {
+		return nil, err
+	}
+	return &S3{client: client, bucket: bucket, cdn: cdn}, nil
 }
 
 // UploadURL gera um link temporário para o cliente enviar o arquivo direto ao bucket.
@@ -82,6 +87,9 @@ func (s *S3) Remove(ctx context.Context, key string) error {
 
 // DownloadURL gera um link temporário, para o binário não passar pela API.
 func (s *S3) DownloadURL(ctx context.Context, key, filename string) (string, error) {
+	if s.cdn != nil {
+		return s.cdn.sign(key, 5*time.Minute)
+	}
 	params := url.Values{}
 	params.Set("response-content-disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
 	link, err := s.client.PresignedGetObject(ctx, s.bucket, key, 5*time.Minute, params)

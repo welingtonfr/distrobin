@@ -31,6 +31,9 @@ func (s *S3) Write(ctx context.Context, key string, data []byte, contentType str
 
 // ViewURL gera um link temporário para exibir o objeto no navegador.
 func (s *S3) ViewURL(ctx context.Context, key string) (string, error) {
+	if s.cdn != nil {
+		return s.cdn.sign(key, 5*time.Minute)
+	}
 	link, err := s.client.PresignedGetObject(ctx, s.bucket, key, 5*time.Minute, nil)
 	if err != nil {
 		return "", err

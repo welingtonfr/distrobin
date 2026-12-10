@@ -14,6 +14,7 @@ The API is configured with environment variables. With Compose they come from `b
 | `S3_BUCKET` | yes | | Bucket name |
 | `S3_ACCESS_KEY` | yes | | Access key |
 | `S3_SECRET_KEY` | yes | | Secret key |
+| `CDN_URL`, `CDN_KEY_ID`, `CDN_PRIVATE_KEY` | no | | Serve downloads and logos through CloudFront. Set all three or none. See [CloudFront](#cloudfront-optional) |
 | `UPDATE_CACHE_TTL` | no | `5m` | How long [update checks](app-updates.md) are cached, such as `30s` or `10m`. `0` turns the cache off |
 | `STATIC_DIR` | no | | Folder with the built web interface. When set, the API serves it and moves its own routes under `/api`. The [single image](deployment.md) sets it |
 | `CLIENT_IP_HEADER` | no | | Header with the real client address, set by your reverse proxy. See [Abuse protection](abuse-protection.md) |
@@ -52,3 +53,26 @@ Files never pass through the API. It hands out temporary links, and the browser,
    ```
 
 5. Add a lifecycle rule that expires objects under `uploads/`, to clean up abandoned uploads.
+
+### CloudFront (optional)
+
+Without the `CDN_*` variables, every link points to the bucket. With them, download and logo links point to CloudFront and are signed with a CloudFront key. Uploads and the API's own reads still go straight to the bucket, so `S3_ENDPOINT` keeps pointing to S3.
+
+1. Create a distribution with the bucket as origin, using Origin Access Control, and keep the bucket private.
+2. Create an RSA key pair and register the public key in a key group:
+
+   ```bash
+   openssl genrsa -out cdn.pem 2048
+   openssl rsa -pubout -in cdn.pem -out cdn.pub.pem
+   ```
+
+3. In the distribution's behavior, turn on **Restrict viewer access** with that key group.
+4. Set the variables:
+
+   | Variable | Value |
+   |---|---|
+   | `CDN_URL` | The distribution address, such as `https://d111111abcdef8.cloudfront.net` or your own domain |
+   | `CDN_KEY_ID` | The ID of the public key in CloudFront |
+   | `CDN_PRIVATE_KEY` | The private key as one line: `base64 -w0 cdn.pem` |
+
+Links stay valid for 5 minutes, as with S3. The downloaded file keeps its name, which is the last part of the path.
