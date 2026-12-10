@@ -165,6 +165,29 @@ func (c *Controller) Download(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, link, http.StatusFound)
 }
 
+func (c *Controller) Share(w http.ResponseWriter, r *http.Request) {
+	versionID, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	share, err := c.service.Share(r.Context(), versionID, onlyApproved(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	response.JSON(w, http.StatusOK, share)
+}
+
+func (c *Controller) Shared(w http.ResponseWriter, r *http.Request) {
+	link, err := c.service.SharedDownloadURL(r.Context(), r.PathValue("token"))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, link, http.StatusFound)
+}
+
 // só tester para cima vê o que não foi aprovado; na dúvida, esconde
 func onlyApproved(r *http.Request) bool {
 	user, _ := auth.CurrentUser(r.Context())

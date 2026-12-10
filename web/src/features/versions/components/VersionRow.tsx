@@ -1,4 +1,6 @@
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -6,7 +8,7 @@ import { canTest, isAdmin, useUser } from '@/features/auth/api'
 import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import { platforms, type Status, type Version } from '../api'
+import { platforms, shareLink, type Status, type Version } from '../api'
 import { PlatformIcon } from './PlatformIcon'
 
 const statusColor: Record<Status, string> = {
@@ -24,13 +26,25 @@ const actions: Partial<Record<Status, [Status, 'approve' | 'refuse' | 'expire'][
 }
 
 export function VersionRow({ version }: { version: Version }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const user = useUser()
   const url = `versions/${version.id}`
   const setStatus = useAction((status: Status) => api.patch(`${url}/status`, { json: { status } }), t('versions.statusUpdated'))
   const complete = useAction(() => api.post(`${url}/complete`, { timeout: false }), t('versions.uploadConfirmed'))
   const edit = useAction((data: FormData) => api.put(url, { json: Object.fromEntries(data) }), t('versions.saved'))
   const remove = useAction(() => api.delete(url), t('versions.deleted'))
+  const share = useMutation({
+    mutationFn: () => shareLink(version.id),
+    onSuccess: async (link) => {
+      const date = link.expiresAt.toLocaleString(i18n.language)
+      try {
+        await navigator.clipboard.writeText(link.url)
+        toast.success(t('versions.shareCopied', { date }))
+      } catch {
+        toast(t('versions.shareReady', { date }), { description: link.url, duration: Infinity, closeButton: true })
+      }
+    },
+  })
 
   return (
     <article className="grid gap-4 border-b py-6 sm:grid-cols-[12rem_1fr]">
@@ -60,6 +74,11 @@ export function VersionRow({ version }: { version: Version }) {
           {version.status !== 'uploading' && (
             <Button size="sm" asChild>
               <a href={`/api/${url}/download`}>{t('versions.download')}</a>
+            </Button>
+          )}
+          {version.status !== 'uploading' && (
+            <Button size="sm" variant="outline" disabled={share.isPending} onClick={() => share.mutate()}>
+              {t('versions.share')}
             </Button>
           )}
           {canTest(user) && (

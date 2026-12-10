@@ -52,6 +52,8 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `GET /packages/{id}/versions` | guest | query `limit` (tags per page, default 50, max 100) and `before` (cursor: the lowest version id of the last tag returned). Returns `{ "items": [...], "next": "..." }`; pass `next` as `before` to get the following page, and it is absent on the last one. A page holds every file of its tags |
 | `GET /versions/{id}` | guest | |
 | `GET /versions/{id}/download` | guest | |
+| `POST /versions/{id}/share` | guest | Returns `{token, expiresAt}`, valid for 7 days |
+| `GET /share/{token}` | public | Redirects to the download. Rate limited |
 | `POST /packages/{id}/versions` | tester | `tag`, `platform`, `arch`, `filename`, `changelog` |
 | `POST /versions/{id}/complete` | tester | |
 | `PUT /versions/{id}` | tester | `tag`, `changelog` |

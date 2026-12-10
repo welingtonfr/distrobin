@@ -64,8 +64,9 @@ type Files interface {
 }
 
 type Service struct {
-	store Store
-	files Files
+	store    Store
+	files    Files
+	shareKey []byte
 }
 
 func NewService(store Store, files Files) *Service {

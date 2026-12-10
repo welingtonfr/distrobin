@@ -25,7 +25,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	}
 	categories := category.NewModule(pool).Controller
 	packages := pkg.NewModule(pool, files).Controller
-	versions := version.NewModule(pool, files).Controller
+	versions := version.NewModule(pool, files, []byte(os.Getenv("JWT_SECRET"))).Controller
 
 	ipHeader := os.Getenv("CLIENT_IP_HEADER")
 	logins := ratelimit.New(20, time.Minute, ipHeader)
@@ -80,6 +80,8 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("POST /versions/{id}/complete", testers(versions.Complete))
 	mux.HandleFunc("GET /versions/{id}", guest(versions.Find))
 	mux.HandleFunc("GET /versions/{id}/download", guest(versions.Download))
+	mux.HandleFunc("POST /versions/{id}/share", guest(versions.Share))
+	mux.HandleFunc("GET /share/{token}", updateChecks.Limit(versions.Shared))
 	mux.HandleFunc("PUT /versions/{id}", testers(versions.Update))
 	mux.HandleFunc("PATCH /versions/{id}/status", testers(versions.SetStatus))
 	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))

@@ -47,6 +47,8 @@ To publish a refused or expired tag again, an admin has to delete the version fi
 
 **Download** redirects to a link that is valid for 5 minutes. Guests can only download approved versions.
 
+**Share link** copies a link that downloads the version without logging in, for 7 days. Anyone signed in can create one for the versions they can see. A link cannot be revoked: it stops working when it expires or when the version is deleted. Changing `JWT_SECRET` invalidates every link.
+
 > **iOS:** distrobin stores and serves `.ipa` files, but downloading one on an iPhone does not install it. There is no over-the-air installation yet, so install it from a computer (Xcode or Apple Configurator) or with a sideloading tool, using a build signed for your devices. To distribute to external testers, use TestFlight.
 
 ## Edit and delete
