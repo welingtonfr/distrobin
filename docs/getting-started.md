@@ -27,10 +27,9 @@ You do not need to set the `S3_*` variables: Compose includes a local S3 mock an
 
 ```bash
 docker compose up -d --build
-docker compose run --rm seed
 ```
 
-The first command starts the database, applies the migrations and starts the storage mock, the API and the web interface. The second creates the first `superadmin` from the `ADMIN_*` variables.
+This starts the database, the storage mock, the API and the web interface. On startup the API applies the migrations and, while there are no users, creates the first `superadmin` from the `ADMIN_*` variables.
 
 | Service | Address |
 |---|---|

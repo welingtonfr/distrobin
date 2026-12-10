@@ -94,6 +94,14 @@ func (s *Service) CreateSuperadmin(ctx context.Context, name, email, password st
 	return s.create(ctx, name, email, password, Superadmin)
 }
 
+func (s *Service) Bootstrap(ctx context.Context, name, email, password string) (bool, error) {
+	_, total, err := s.users.List(ctx, 1, 0)
+	if err != nil || total > 0 {
+		return false, err
+	}
+	return true, s.CreateSuperadmin(ctx, name, email, password)
+}
+
 func (s *Service) create(ctx context.Context, name, email, password string, role Role) error {
 	name, email = strings.TrimSpace(name), normalizeEmail(email)
 	address, err := mail.ParseAddress(email)

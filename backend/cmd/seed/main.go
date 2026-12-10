@@ -24,13 +24,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	err = service.CreateSuperadmin(ctx, os.Getenv("ADMIN_NAME"), os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
-	if errors.Is(err, auth.ErrEmailTaken) {
-		log.Print("e-mail já cadastrado, nada a fazer")
-		return
-	}
-	if err != nil {
+	created, err := service.Bootstrap(ctx, os.Getenv("ADMIN_NAME"), os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
+	if err != nil && !errors.Is(err, auth.ErrEmailTaken) {
 		log.Fatalf("criar superadmin (ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD): %v", err)
 	}
-	log.Print("superadmin criado")
+	if created && err == nil {
+		log.Print("superadmin criado")
+		return
+	}
+	log.Print("já existem usuários, nada a fazer")
 }

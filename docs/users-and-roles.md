@@ -1,6 +1,6 @@
 # Users and roles
 
-There is no public sign-up. The first `superadmin` is created by the [`seed` command](getting-started.md), and everyone else is registered by an admin.
+There is no public sign-up. The first `superadmin` is created by the API on startup from the [`ADMIN_*` variables](configuration.md), only while there are no users, and everyone else is registered by an admin.
 
 ## Roles
 

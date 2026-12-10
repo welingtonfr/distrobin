@@ -15,6 +15,7 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/auth"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
+	"github.com/welingtonfr/distrobin/migrations"
 )
 
 func main() {
@@ -45,16 +46,27 @@ func main() {
 	if err := pool.Ping(ctx); err != nil {
 		log.Fatalf("conectar ao banco: %v", err)
 	}
+	if err := migrations.Up(pool); err != nil {
+		log.Fatalf("aplicar migrações: %v", err)
+	}
+	if err := createFirstAdmin(ctx, pool); err != nil {
+		log.Fatalf("criar superadmin (ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD): %v", err)
+	}
 
 	mux := http.NewServeMux()
 	if err := registerRoutes(mux, pool, issuer, files); err != nil {
 		log.Fatalf("rotas: %v", err)
 	}
 
+	var handler http.Handler = mux
+	if dir := os.Getenv("STATIC_DIR"); dir != "" {
+		handler = withWeb(mux, dir)
+	}
+
 	port := cmp.Or(os.Getenv("PORT"), "8080")
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           http.NewCrossOriginProtection().Handler(mux),
+		Handler:           http.NewCrossOriginProtection().Handler(handler),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	done := make(chan struct{})
@@ -74,4 +86,23 @@ func main() {
 	}
 	// espera as requisições em andamento antes de fechar o pool
 	<-done
+}
+
+func createFirstAdmin(ctx context.Context, pool *pgxpool.Pool) error {
+	email := os.Getenv("ADMIN_EMAIL")
+	if email == "" {
+		return nil
+	}
+	service, err := auth.NewService(auth.NewPostgresUsers(pool), nil)
+	if err != nil {
+		return err
+	}
+	created, err := service.Bootstrap(ctx, os.Getenv("ADMIN_NAME"), email, os.Getenv("ADMIN_PASSWORD"))
+	if errors.Is(err, auth.ErrEmailTaken) {
+		return nil
+	}
+	if created && err == nil {
+		log.Print("superadmin criado")
+	}
+	return err
 }

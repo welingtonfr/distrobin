@@ -30,7 +30,6 @@ You need Docker or Podman with Compose. Copy `backend/.env.example` to `backend/
 
 ```bash
 docker compose up -d --build
-docker compose run --rm seed
 ```
 
 Open http://localhost:5173 and sign in.

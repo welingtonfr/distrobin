@@ -56,6 +56,23 @@ func (m memoryStore) UpdateRole(_ context.Context, userID uuid.UUID, role Role) 
 	return ErrUserNotFound
 }
 
+func TestBootstrap(t *testing.T) {
+	ctx := context.Background()
+	store := memoryStore{}
+	service, err := NewService(store, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := service.Bootstrap(ctx, "Admin", "admin@example.com", "password123")
+	if err != nil || !created || store["admin@example.com"].Role != Superadmin {
+		t.Fatalf("first run: %v %v", created, err)
+	}
+	created, err = service.Bootstrap(ctx, "Other", "other@example.com", "password123")
+	if err != nil || created || len(store) != 1 {
+		t.Errorf("created a second superadmin: %v %v", created, err)
+	}
+}
+
 func TestRegisterAndLogin(t *testing.T) {
 	issuer, err := NewIssuer(strings.Repeat("x", 32), time.Hour)
 	if err != nil {

@@ -6,47 +6,31 @@ A deployment needs:
 
 - PostgreSQL
 - An [S3-compatible bucket](configuration.md#file-storage)
-- The API
-- The built web interface
+- The distrobin image, which holds the API and the web interface
 - A reverse proxy with HTTPS
 
 HTTPS is mandatory: the session cookie is only sent over a secure connection.
 
-## 1. Database
-
-Apply the migrations, on the first install and after every upgrade:
+## 1. Image
 
 ```bash
-docker run --rm -v "$PWD/backend/migrations:/migrations:ro" migrate/migrate:v4.18.1 \
-  -path=/migrations -database "$DATABASE_URL" up
+docker build -t distrobin .
+docker run -d --name distrobin --env-file distrobin.env -p 127.0.0.1:8080:8080 distrobin
 ```
 
-## 2. API
+In `distrobin.env`, set the [variables](configuration.md), including `ADMIN_*`, and write `DATABASE_URL` in full: `docker run` does not expand `${...}` inside the file.
 
-```bash
-docker build -t distrobin-api backend
-docker run -d --name distrobin-api --env-file api.env -p 127.0.0.1:8081:8081 distrobin-api
-```
+On every start the container:
 
-In `api.env`, set the [variables](configuration.md) with `PORT=8081` and write `DATABASE_URL` in full: `docker run` does not expand `${...}` inside the file.
+- applies the pending migrations, on the first install and after every upgrade;
+- creates the first `superadmin` from `ADMIN_*` while the database has no users;
+- serves the web interface on `/` and the API on `/api`.
 
-Create the first `superadmin` once, with the `ADMIN_*` variables set:
+The API address for [publishing](publishing.md) and [app updates](app-updates.md) is `https://your-domain/api`.
 
-```bash
-docker run --rm --env-file api.env --entrypoint seed distrobin-api
-```
+## 2. Reverse proxy
 
-## 3. Web interface
-
-```bash
-cd web && pnpm install && pnpm build
-```
-
-Serve the content of `web/dist`.
-
-## 4. Reverse proxy
-
-The proxy must serve the web interface, forward `/api/*` to the API without the `/api` prefix, and answer other paths with `index.html`. With nginx:
+The proxy only terminates HTTPS and forwards everything to the container. With nginx:
 
 ```nginx
 server {
@@ -55,17 +39,11 @@ server {
     ssl_certificate /etc/ssl/releases.pem;
     ssl_certificate_key /etc/ssl/releases.key;
 
-    root /srv/distrobin;
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:8081/;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_read_timeout 300s;
-    }
-
-    location / {
-        try_files $uri /index.html;
     }
 }
 ```

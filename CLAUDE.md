@@ -9,8 +9,7 @@ distrobin is a self-hosted, white-label distribution of app binaries: a Go + Pos
 Full stack (Docker or Podman; needs `backend/.env`, see `.env.example`):
 
 ```bash
-docker compose up -d --build
-docker compose run --rm seed             # creates the first superadmin
+docker compose up -d --build             # the API migrates and creates the first superadmin from ADMIN_*
 docker compose up -d --build backend     # backend has no hot reload; rebuild after Go changes
 ```
 
@@ -35,7 +34,7 @@ Each domain under `internal/` is a module with the same layering: `Controller` (
 - Files never pass through the API: it returns presigned URLs, the client uploads to S3, then calls a `complete` endpoint that validates the object and reads it back to compute its SHA-256.
 - `GET /updates/{identifier}` is public. The signed message is defined in `internal/core/release` and rebuilt by `scripts/publish.sh` and by client apps (see `docs/app-updates.md`), so changing it breaks all of them.
 - Records are soft deleted (`deleted_at`). Queries must filter on it, and uniqueness is enforced by partial indexes.
-- Migrations are numbered `backend/migrations/NNN_name.up.sql` files applied by the `migrate` service.
+- Migrations are numbered `backend/migrations/NNN_name.up.sql` files, embedded in the binary and applied by the API on startup (`backend/migrations/migrations.go`). The root `Dockerfile` builds one image with the API and the web interface (`STATIC_DIR`).
 
 ### Errors
 

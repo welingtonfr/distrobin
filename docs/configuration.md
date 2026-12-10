@@ -15,6 +15,7 @@ The API is configured with environment variables. With Compose they come from `b
 | `S3_ACCESS_KEY` | yes | | Access key |
 | `S3_SECRET_KEY` | yes | | Secret key |
 | `UPDATE_CACHE_TTL` | no | `5m` | How long [update checks](app-updates.md) are cached, such as `30s` or `10m`. `0` turns the cache off |
+| `STATIC_DIR` | no | | Folder with the built web interface. When set, the API serves it and moves its own routes under `/api`. The [single image](deployment.md) sets it |
 | `CLIENT_IP_HEADER` | no | | Header with the real client address, set by your reverse proxy. See [Abuse protection](abuse-protection.md) |
 
 ## Database container and first account
@@ -22,7 +23,7 @@ The API is configured with environment variables. With Compose they come from `b
 | Variable | Used by |
 |---|---|
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | The PostgreSQL container of Compose |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The `seed` command, which creates the first `superadmin` |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The API on startup, which creates the first `superadmin` while the database has no users. Ignored after that, so changing them does not change the account |
 
 ## File storage
 
