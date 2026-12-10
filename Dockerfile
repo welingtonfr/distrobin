@@ -1,4 +1,4 @@
-FROM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM node:24-alpine AS web
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true
 WORKDIR /src
 COPY web/package.json web/pnpm-lock.yaml ./
@@ -6,13 +6,15 @@ RUN corepack enable && pnpm install --frozen-lockfile
 COPY web/ .
 RUN pnpm build
 
-FROM golang:1.27-alpine AS api
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS api
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ .
-RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api
-RUN CGO_ENABLED=0 go build -o /out/seed ./cmd/seed
+ENV CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH
+RUN go build -o /out/api ./cmd/api
+RUN go build -o /out/seed ./cmd/seed
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
