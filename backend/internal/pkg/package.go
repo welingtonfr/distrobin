@@ -13,6 +13,7 @@ type Package struct {
 	CategoryID *uuid.UUID `json:"categoryId"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	UpdatedAt  time.Time  `json:"updatedAt"`
+	LatestTag  string     `json:"latestTag,omitempty"`
 
 	UpdatesEnabled bool   `json:"updatesEnabled"`
 	PublicKey      string `json:"publicKey"`

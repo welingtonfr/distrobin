@@ -7,6 +7,7 @@ export type Package = {
   categoryId: string | null
   hasLogo: boolean
   updatedAt: string
+  latestTag?: string
   updatesEnabled: boolean
   publicKey: string
   identifier: string

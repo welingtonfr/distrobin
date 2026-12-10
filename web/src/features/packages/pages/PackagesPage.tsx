@@ -89,6 +89,11 @@ export function PackagesPage() {
                     </span>
                   )}
                   <span className="mr-auto font-medium">{p.name}</span>
+                  {p.latestTag && (
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {p.latestTag}
+                    </span>
+                  )}
                   <span
                     aria-hidden
                     className="text-primary transition-transform group-hover:translate-x-1"
