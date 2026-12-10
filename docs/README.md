@@ -4,7 +4,7 @@
 
 - [Getting started](getting-started.md): run distrobin on your machine
 - [Configuration](configuration.md): environment variables and file storage
-- [Deployment](deployment.md): what you need for production
+- [Deployment](deployment.md): the Docker image, upgrades and the reverse proxy
 
 ## Features
 
@@ -20,4 +20,4 @@
 ## Reference
 
 - [HTTP API](api.md): routes and error codes
-- [Development](development.md): tests and project layout
+- [Development](development.md): tests, project layout and releases

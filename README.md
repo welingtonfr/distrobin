@@ -8,6 +8,7 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 
 [![Release](https://img.shields.io/github/v/release/welingtonfr/distrobin?sort=semver)](https://github.com/welingtonfr/distrobin/releases)
 [![Docker image](https://img.shields.io/github/actions/workflow/status/welingtonfr/distrobin/docker.yml?label=docker%20image)](https://github.com/welingtonfr/distrobin/actions/workflows/docker.yml)
+[![Docker Hub](https://img.shields.io/docker/v/welingtonfr/distrobin?sort=semver&label=docker%20hub)](https://hub.docker.com/r/welingtonfr/distrobin)
 [![Go](https://img.shields.io/github/go-mod/go-version/welingtonfr/distrobin?filename=backend%2Fgo.mod)](backend/go.mod)
 [![License](https://img.shields.io/github/license/welingtonfr/distrobin)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/welingtonfr/distrobin)](https://github.com/welingtonfr/distrobin/commits/main)
@@ -47,7 +48,7 @@ docker compose up -d --build
 
 Open http://localhost:5173 and sign in.
 
-The Compose setup is for development. Before putting it on the internet, read [Deployment](docs/deployment.md).
+The Compose setup is for development. For production, use the [`welingtonfr/distrobin`](https://hub.docker.com/r/welingtonfr/distrobin) image and read [Deployment](docs/deployment.md).
 
 ## Documentation
 

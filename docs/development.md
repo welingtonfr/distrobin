@@ -27,6 +27,22 @@ The backend tests use in-memory stores and need no database. There are no front-
 | `web/src/shared` | Code shared between features |
 | `scripts`, `actions` | Publishing from CI |
 
+## Releases
+
+Pushing a tag `v*` runs `.github/workflows/docker.yml`:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+1. It builds the root `Dockerfile` and pushes it to Docker Hub as `welingtonfr/distrobin`, with the tags listed in [Deployment](deployment.md#1-image).
+2. If the push succeeds, it creates the GitHub release with notes generated from the commits. A tag with a hyphen, such as `v0.2.0-rc.1`, becomes a pre-release and does not move `latest`.
+
+The workflow needs the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, a Docker Hub access token with read and write access. It can also be run by hand from the Actions tab, which pushes only the `sha-<commit>` tag and creates no release.
+
+Versions follow [SemVer](https://semver.org). On `0.x`, new features and breaking changes raise the minor version, and fixes raise the patch.
+
 ## Conventions
 
 - No comments in code.
