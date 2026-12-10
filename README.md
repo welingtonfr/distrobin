@@ -1,6 +1,19 @@
-# <img src="web/public/favicon.svg" alt="" width="32" height="32" align="top"> distrobin
+<div align="center">
+
+<img src="web/public/favicon.svg" alt="" width="96" height="96">
+
+# distrobin
 
 Self-hosted, white-label distribution of app binaries. Publish versions of your packages for Linux, Windows, macOS, Android and iOS, review them, and let your users and your apps download them.
+
+[![Release](https://img.shields.io/github/v/release/welingtonfr/distrobin?sort=semver)](https://github.com/welingtonfr/distrobin/releases)
+[![Docker image](https://img.shields.io/github/actions/workflow/status/welingtonfr/distrobin/docker.yml?label=docker%20image)](https://github.com/welingtonfr/distrobin/actions/workflows/docker.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/welingtonfr/distrobin?filename=backend%2Fgo.mod)](backend/go.mod)
+[![License](https://img.shields.io/github/license/welingtonfr/distrobin)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/welingtonfr/distrobin)](https://github.com/welingtonfr/distrobin/commits/main)
+[![Stars](https://img.shields.io/github/stars/welingtonfr/distrobin)](https://github.com/welingtonfr/distrobin/stargazers)
+
+</div>
 
 ![Versions of a package, with platform, status and SHA-256](docs/images/versions.png)
 
