@@ -13,22 +13,10 @@ HTTPS is mandatory: the session cookie is only sent over a secure connection.
 
 ## 1. Image
 
-The image is on Docker Hub as [`welingtonfr/distrobin`](https://hub.docker.com/r/welingtonfr/distrobin), for `linux/amd64`:
-
 ```bash
-docker run -d --name distrobin --env-file distrobin.env -p 127.0.0.1:8080:8080 welingtonfr/distrobin:0.1
+docker build -t distrobin .
+docker run -d --name distrobin --env-file distrobin.env -p 127.0.0.1:8080:8080 distrobin
 ```
-
-| Tag | Points to |
-|---|---|
-| `0.1.0` | That exact release |
-| `0.1` | The latest patch of `0.1` |
-| `latest` | The latest stable release |
-| `sha-<commit>` | A build of that commit |
-
-Pin `0.1` or an exact version in production: while distrobin is on `0.x`, a new minor version can bring breaking changes. Read the [release notes](https://github.com/welingtonfr/distrobin/releases) before moving to the next one.
-
-To build the image yourself, run `docker build -t distrobin .` at the root of the repository.
 
 In `distrobin.env`, set the [variables](configuration.md), including `ADMIN_*`, and write `DATABASE_URL` in full: `docker run` does not expand `${...}` inside the file.
 
@@ -39,16 +27,6 @@ On every start the container:
 - serves the web interface on `/` and the API on `/api`.
 
 The API address for [publishing](publishing.md) and [app updates](app-updates.md) is `https://your-domain/api`.
-
-### Upgrading
-
-Pull the new tag and recreate the container. It applies the new migrations on start, so back up the database first:
-
-```bash
-docker pull welingtonfr/distrobin:0.1
-docker rm -f distrobin
-docker run -d --name distrobin --env-file distrobin.env -p 127.0.0.1:8080:8080 welingtonfr/distrobin:0.1
-```
 
 ## 2. Reverse proxy
 
