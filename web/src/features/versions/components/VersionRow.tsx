@@ -63,7 +63,11 @@ export function VersionRow({ version }: { version: Version }) {
       </div>
       <div className="min-w-0 space-y-3">
         {version.changelog && <p className="text-sm whitespace-pre-wrap">{version.changelog}</p>}
-        <p className="font-mono text-xs break-all text-muted-foreground">{version.filename}</p>
+        <p className="font-mono text-xs break-all text-muted-foreground">
+          {version.filename}
+          {version.size !== undefined &&
+            ` · ${new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 2 }).format(version.size / 1024 ** 2)}`}
+        </p>
         {version.sha256 && (
           <p className="font-mono text-xs break-all text-muted-foreground">
             SHA-256 {version.sha256}

@@ -13,6 +13,7 @@ export type Version = {
   platform: Platform
   arch: Arch
   format?: string
+  size?: number
   sha256?: string
   signature?: string
   filename: string
