@@ -71,6 +71,7 @@ export const en = {
     users: 'Users',
     settings: 'Settings',
     signOut: 'Sign out',
+    account: 'Account menu',
     signedOut: 'You signed out',
     apiUnreachable: 'Could not reach the API.',
   },

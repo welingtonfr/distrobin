@@ -73,6 +73,7 @@ export const ptBR: typeof en = {
     users: 'Usuários',
     settings: 'Configurações',
     signOut: 'Sair',
+    account: 'Menu da conta',
     signedOut: 'Você saiu',
     apiUnreachable: 'Não foi possível falar com a API.',
   },

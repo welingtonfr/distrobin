@@ -17,7 +17,9 @@ export function Field({ label, ...props }: ComponentProps<typeof Input> & { labe
 
 type FormDialogProps = {
   title: string
-  trigger: ReactNode
+  trigger?: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   submitLabel?: string
   pending: boolean
   onSubmit: (data: FormData) => Promise<unknown>
@@ -25,12 +27,14 @@ type FormDialogProps = {
 }
 
 /** Dialog com formulário: fecha só se a ação der certo. Sem campos, vira confirmação. */
-export function FormDialog({ title, trigger, submitLabel, pending, onSubmit, children }: FormDialogProps) {
+export function FormDialog({ title, trigger, open: controlledOpen, onOpenChange, submitLabel, pending, onSubmit, children }: FormDialogProps) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   return (
     <Dialog open={open} onOpenChange={(next) => (next || !pending) && setOpen(next)}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
