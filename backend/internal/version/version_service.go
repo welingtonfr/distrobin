@@ -248,7 +248,17 @@ func (s *Service) SetStatus(ctx context.Context, versionID uuid.UUID, next Statu
 }
 
 func (s *Service) Delete(ctx context.Context, versionID uuid.UUID) error {
-	return s.store.Delete(ctx, versionID)
+	v, err := s.store.Find(ctx, versionID)
+	if err != nil {
+		return err
+	}
+	if err := s.store.Delete(ctx, versionID); err != nil {
+		return err
+	}
+	if v.StoragePath != "" {
+		s.removeFile(ctx, v.StoragePath)
+	}
+	return nil
 }
 
 func (s *Service) DownloadURL(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (string, error) {

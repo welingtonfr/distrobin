@@ -53,4 +53,4 @@ To publish a refused or expired tag again, an admin has to delete the version fi
 
 ## Edit and delete
 
-Testers and admins can edit the tag and the changelog. The tag of a signed version cannot change. Only admins delete versions.
+Testers and admins can edit the tag and the changelog. The tag of a signed version cannot change. Only admins delete versions. Deleting a version also removes its file from the bucket, and this cannot be undone. Files of versions deleted before this behavior existed stay in the bucket until you remove them.

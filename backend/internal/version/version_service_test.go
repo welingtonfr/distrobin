@@ -32,11 +32,15 @@ type fakeFiles struct {
 	Files
 	size    int64
 	copyErr error
+	removed []string
 }
 
 func (f *fakeFiles) UploadURL(_ context.Context, key string) (string, error) { return key, nil }
 func (f *fakeFiles) Copy(context.Context, string, string) (int64, error)     { return f.size, f.copyErr }
-func (f *fakeFiles) Remove(context.Context, string) error                    { return nil }
+func (f *fakeFiles) Remove(_ context.Context, key string) error {
+	f.removed = append(f.removed, key)
+	return nil
+}
 func (f *fakeFiles) SHA256(context.Context, string) (string, error)          { return "abc", nil }
 
 func TestUpdatePackageRules(t *testing.T) {

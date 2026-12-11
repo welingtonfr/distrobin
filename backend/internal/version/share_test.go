@@ -47,3 +47,21 @@ func TestShare(t *testing.T) {
 		t.Errorf("token length = %d", len(raw))
 	}
 }
+
+type deleteStore struct {
+	fakeStore
+	deleted bool
+}
+
+func (d *deleteStore) Delete(context.Context, uuid.UUID) error { d.deleted = true; return nil }
+
+func TestDeleteRemovesFile(t *testing.T) {
+	store := &deleteStore{fakeStore: fakeStore{saved: Version{ID: uuid.New(), StoragePath: "versions/x/app.exe"}}}
+	files := &fakeFiles{}
+	if err := NewService(store, files).Delete(context.Background(), store.saved.ID); err != nil {
+		t.Fatal(err)
+	}
+	if !store.deleted || len(files.removed) != 1 || files.removed[0] != "versions/x/app.exe" {
+		t.Errorf("deleted=%v removed=%v", store.deleted, files.removed)
+	}
+}
