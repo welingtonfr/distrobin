@@ -69,15 +69,16 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, ok := request.Decode[struct {
-		Name        string `json:"name"`
-		AutoApprove bool   `json:"autoApprove"`
-		Days        int    `json:"days"`
+		Name         string `json:"name"`
+		AutoApprove  bool   `json:"autoApprove"`
+		Days         int    `json:"days"`
+		NeverExpires bool   `json:"neverExpires"`
 	}](w, r)
 	if !ok {
 		return
 	}
 	t, secret, err := c.service.Create(r.Context(),
-		Key{Name: body.Name, AutoApprove: body.AutoApprove, PackageID: packageID, CreatedBy: user.ID}, body.Days)
+		Key{Name: body.Name, AutoApprove: body.AutoApprove, PackageID: packageID, CreatedBy: user.ID}, body.Days, body.NeverExpires)
 	if err != nil {
 		fail(w, err)
 		return

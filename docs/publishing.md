@@ -9,7 +9,7 @@ As an admin, open the package, go to **Publish keys** and create one. It is show
 ![Publish keys of a package](images/publish-tokens.png)
 
 - A key works for a single package and can only upload.
-- It lasts from 1 to 365 days and can be revoked at any time.
+- It lasts from 1 to 365 days, or never expires if you choose **No expiration**. Either way it can be revoked at any time. Prefer an expiration date, and rotate the key if it never expires.
 - It stops working if the package is deleted or if the admin who created it is no longer an admin.
 - Versions wait for approval, unless the key was created with **Approve automatically**. Treat such a key as production access. Packages with [updates](app-updates.md) enabled are never approved automatically.
 

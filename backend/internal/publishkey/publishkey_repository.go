@@ -52,7 +52,7 @@ func (p *PostgresStore) Revoke(ctx context.Context, keyID uuid.UUID) error {
 
 func (p *PostgresStore) Use(ctx context.Context, hash string) (Key, error) {
 	rows, err := p.pool.Query(ctx, `UPDATE publish_tokens SET last_used_at = now()
-		WHERE token_hash = $1 AND deleted_at IS NULL AND expires_at > now()
+		WHERE token_hash = $1 AND deleted_at IS NULL AND (expires_at IS NULL OR expires_at > now())
 		AND EXISTS (SELECT 1 FROM packages p WHERE p.id = package_id AND p.deleted_at IS NULL)
 		AND EXISTS (SELECT 1 FROM users u WHERE u.id = created_by AND u.deleted_at IS NULL
 			AND u.role IN ('admin', 'superadmin'))

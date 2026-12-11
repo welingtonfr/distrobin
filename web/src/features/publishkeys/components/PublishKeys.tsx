@@ -12,14 +12,16 @@ export function PublishKeys({ packageId }: { packageId: string }) {
   const { t, i18n } = useTranslation()
   const date = (value: string) => new Date(value).toLocaleDateString(i18n.language)
   const [secret, setSecret] = useState('')
+  const [neverExpires, setNeverExpires] = useState(false)
   const keys = useQuery({
     queryKey: ['publishKeys', packageId],
     queryFn: () => api.get(`packages/${packageId}/keys`).json<PublishKey[]>(),
   })
   const create = useAction(async (data: FormData) => {
-    const json = { name: data.get('name'), days: Number(data.get('days')), autoApprove: data.has('autoApprove') }
+    const json = { name: data.get('name'), days: Number(data.get('days')), neverExpires: data.has('neverExpires'), autoApprove: data.has('autoApprove') }
     const created = await api.post(`packages/${packageId}/keys`, { json }).json<{ secret: string }>()
     setSecret(created.secret)
+    setNeverExpires(false)
   }, t('publishKeys.created'))
   const revoke = useAction((keyId: string) => api.delete(`keys/${keyId}`), t('publishKeys.revoked'))
 
@@ -34,7 +36,14 @@ export function PublishKeys({ packageId }: { packageId: string }) {
           onSubmit={create.mutateAsync}
         >
           <Field label={t('common.name')} name="name" placeholder="GitHub Actions" maxLength={60} required />
-          <Field label={t('publishKeys.days')} name="days" type="number" min={1} max={365} defaultValue={90} required />
+          <Field label={t('publishKeys.days')} name="days" type="number" min={1} max={365} defaultValue={90} disabled={neverExpires} required={!neverExpires} />
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="neverExpires" className="mt-1 accent-primary" checked={neverExpires} onChange={(e) => setNeverExpires(e.target.checked)} />
+            <span>
+              {t('publishKeys.neverExpires')}
+              <span className="block text-muted-foreground">{t('publishKeys.neverExpiresHint')}</span>
+            </span>
+          </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="autoApprove" className="mt-1 accent-primary" />
             <span>
@@ -63,7 +72,9 @@ export function PublishKeys({ packageId }: { packageId: string }) {
               {key.autoApprove && <span className="ml-2 font-mono text-xs text-primary uppercase">{t('publishKeys.autoApproveBadge')}</span>}
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              {t(new Date(key.expiresAt) < new Date() ? 'publishKeys.expiredOn' : 'publishKeys.expires', { date: date(key.expiresAt) })} ·{' '}
+              {key.expiresAt === null
+                ? t('publishKeys.noExpiry')
+                : t(new Date(key.expiresAt) < new Date() ? 'publishKeys.expiredOn' : 'publishKeys.expires', { date: date(key.expiresAt) })} ·{' '}
               {t('publishKeys.lastUsed', { date: key.lastUsedAt ? date(key.lastUsedAt) : t('publishKeys.never') })}
             </span>
             <FormDialog

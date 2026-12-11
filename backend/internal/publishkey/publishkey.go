@@ -18,19 +18,22 @@ type Key struct {
 	PackageID   uuid.UUID  `json:"packageId"`
 	CreatedBy   uuid.UUID  `json:"createdBy"`
 	AutoApprove bool       `json:"autoApprove"`
-	ExpiresAt   time.Time  `json:"expiresAt"`
+	ExpiresAt   *time.Time `json:"expiresAt"`
 	LastUsedAt  *time.Time `json:"lastUsedAt"`
 }
 
 const prefix = "dbp_"
 
-func newKey(t Key, days int) (Key, string, error) {
+func newKey(t Key, days int, neverExpires bool) (Key, string, error) {
 	t.Name = strings.TrimSpace(t.Name)
-	if t.Name == "" || utf8.RuneCountInString(t.Name) > 60 || days < 1 || days > 365 {
+	if t.Name == "" || utf8.RuneCountInString(t.Name) > 60 || (!neverExpires && (days < 1 || days > 365)) {
 		return Key{}, "", ErrInvalidInput
 	}
 	t.ID = id.New()
-	t.ExpiresAt = time.Now().AddDate(0, 0, days).UTC()
+	if !neverExpires {
+		expires := time.Now().AddDate(0, 0, days).UTC()
+		t.ExpiresAt = &expires
+	}
 	return t, prefix + rand.Text() + rand.Text(), nil
 }
 

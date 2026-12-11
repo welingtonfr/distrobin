@@ -33,8 +33,8 @@ func (s *Service) List(ctx context.Context, packageID uuid.UUID) ([]Key, error) 
 	return s.store.List(ctx, packageID)
 }
 
-func (s *Service) Create(ctx context.Context, t Key, days int) (Key, string, error) {
-	t, secret, err := newKey(t, days)
+func (s *Service) Create(ctx context.Context, t Key, days int, neverExpires bool) (Key, string, error) {
+	t, secret, err := newKey(t, days, neverExpires)
 	if err != nil {
 		return Key{}, "", err
 	}

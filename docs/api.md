@@ -77,7 +77,7 @@ Logos follow the same three steps.
 | Route | Who | Body |
 |---|---|---|
 | `GET /packages/{id}/keys` | admin | |
-| `POST /packages/{id}/keys` | admin | `name`, `days`, `autoApprove` |
+| `POST /packages/{id}/keys` | admin | `name`, `days` (1 to 365), `neverExpires` (replaces `days`), `autoApprove`. `expiresAt` is `null` when it never expires |
 | `DELETE /keys/{id}` | admin | |
 | `POST /publish/versions` | publish key | `tag`, `platform`, `arch`, `filename`, `changelog` |
 | `POST /publish/versions/{id}/complete` | publish key | `signature`, optional |
