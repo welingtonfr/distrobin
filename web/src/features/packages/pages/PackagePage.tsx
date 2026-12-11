@@ -69,6 +69,9 @@ export function PackagePage() {
           </>
         )}
       </div>
+      {current.description && (
+        <p className="whitespace-pre-wrap text-muted-foreground">{current.description}</p>
+      )}
       <Tabs
         value={tab}
         onValueChange={(next) => setParams({ tab: next }, { replace: true })}

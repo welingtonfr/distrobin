@@ -4,6 +4,7 @@ import { api, uploadImage } from '@/shared/api'
 export type Package = {
   id: string
   name: string
+  description: string
   categoryId: string | null
   hasLogo: boolean
   updatedAt: string

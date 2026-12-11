@@ -9,11 +9,12 @@ import (
 )
 
 var (
-	ErrInvalidName     = failure.New("invalid_name", "the name must have 1 to 100 characters")
-	ErrInvalidCategory = failure.New("unknown_category", "category does not exist")
-	ErrNameTaken       = failure.New("package_name_taken", "a package with this name already exists")
-	ErrNotFound        = failure.New("package_not_found", "package not found")
-	ErrInUse           = failure.New("package_in_use", "the package still has versions")
+	ErrInvalidName        = failure.New("invalid_name", "the name must have 1 to 100 characters")
+	ErrInvalidDescription = failure.New("invalid_description", "the description can have up to 2000 characters")
+	ErrInvalidCategory    = failure.New("unknown_category", "category does not exist")
+	ErrNameTaken          = failure.New("package_name_taken", "a package with this name already exists")
+	ErrNotFound           = failure.New("package_not_found", "package not found")
+	ErrInUse              = failure.New("package_in_use", "the package still has versions")
 )
 
 // Store: Create e Update devolvem ErrNameTaken e ErrInvalidCategory; Find, Update e Delete devolvem ErrNotFound.
@@ -43,8 +44,8 @@ func (s *Service) Find(ctx context.Context, packageID uuid.UUID) (Package, error
 	return s.store.Find(ctx, packageID)
 }
 
-func (s *Service) Create(ctx context.Context, name string, categoryID *uuid.UUID) (Package, error) {
-	p, err := newPackage(id.New(), name, categoryID)
+func (s *Service) Create(ctx context.Context, name, description string, categoryID *uuid.UUID) (Package, error) {
+	p, err := newPackage(id.New(), name, description, categoryID)
 	if err != nil {
 		return p, err
 	}
@@ -54,8 +55,8 @@ func (s *Service) Create(ctx context.Context, name string, categoryID *uuid.UUID
 	return s.store.Find(ctx, p.ID)
 }
 
-func (s *Service) Update(ctx context.Context, packageID uuid.UUID, name string, categoryID *uuid.UUID) (Package, error) {
-	p, err := newPackage(packageID, name, categoryID)
+func (s *Service) Update(ctx context.Context, packageID uuid.UUID, name, description string, categoryID *uuid.UUID) (Package, error) {
+	p, err := newPackage(packageID, name, description, categoryID)
 	if err != nil {
 		return p, err
 	}

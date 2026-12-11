@@ -5,6 +5,7 @@ A **package** is one app or binary you distribute. It holds the [versions](versi
 ## Packages
 
 - The name has 1 to 100 characters and is unique.
+- The **About** text is optional: plain text up to 2000 characters, shown under the package name.
 - The category is optional. Packages without one are listed under **Uncategorized**.
 - Use the search field on **Packages** to filter by name.
 - A package can only be deleted after its versions are deleted. Its publish keys stop working.

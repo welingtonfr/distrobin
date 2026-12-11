@@ -19,7 +19,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-const selectPackage = `SELECT id::text, name, category_id::text, created_at, updated_at, COALESCE(logo_path, ''), updates_enabled, public_key, identifier,
+const selectPackage = `SELECT id::text, name, category_id::text, created_at, updated_at, COALESCE(logo_path, ''), updates_enabled, public_key, identifier, description,
 	COALESCE((SELECT tag FROM versions WHERE package_id = packages.id AND deleted_at IS NULL AND status = 'approved' ORDER BY id DESC LIMIT 1), '')
 	FROM packages`
 
@@ -59,8 +59,8 @@ func categoryParam(categoryID *uuid.UUID) *string {
 
 func (s *PostgresStore) Create(ctx context.Context, p Package) error {
 	tag, err := s.pool.Exec(ctx, `WITH c AS (`+liveCategory+`)
-		INSERT INTO packages (id, name, category_id) SELECT $1::uuid, $2, $3::uuid WHERE `+categoryAllowed,
-		p.ID.String(), p.Name, categoryParam(p.CategoryID))
+		INSERT INTO packages (id, name, category_id, description) SELECT $1::uuid, $2, $3::uuid, $4 WHERE `+categoryAllowed,
+		p.ID.String(), p.Name, categoryParam(p.CategoryID), p.Description)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidCategory
 	}
@@ -69,9 +69,9 @@ func (s *PostgresStore) Create(ctx context.Context, p Package) error {
 
 func (s *PostgresStore) Update(ctx context.Context, p Package) error {
 	tag, err := s.pool.Exec(ctx, `WITH c AS (`+liveCategory+`)
-		UPDATE packages SET name = $2, category_id = $3::uuid, updated_at = now()
+		UPDATE packages SET name = $2, category_id = $3::uuid, description = $4, updated_at = now()
 		WHERE id = $1 AND deleted_at IS NULL AND `+categoryAllowed,
-		p.ID.String(), p.Name, categoryParam(p.CategoryID))
+		p.ID.String(), p.Name, categoryParam(p.CategoryID), p.Description)
 	if err == nil && tag.RowsAffected() == 0 {
 		// nada mudou: ou o pacote não existe, ou a categoria não existe
 		if _, err := s.Find(ctx, p.ID); err != nil {
@@ -107,7 +107,7 @@ func scan(row pgx.CollectableRow) (Package, error) {
 	var p Package
 	var packageID string
 	var categoryID *string
-	err := row.Scan(&packageID, &p.Name, &categoryID, &p.CreatedAt, &p.UpdatedAt, &p.LogoPath, &p.UpdatesEnabled, &p.PublicKey, &p.Identifier, &p.LatestTag)
+	err := row.Scan(&packageID, &p.Name, &categoryID, &p.CreatedAt, &p.UpdatedAt, &p.LogoPath, &p.UpdatesEnabled, &p.PublicKey, &p.Identifier, &p.Description, &p.LatestTag)
 	if err != nil {
 		return p, err
 	}

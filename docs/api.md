@@ -39,8 +39,8 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | Route | Who | Body |
 |---|---|---|
 | `GET /packages`, `GET /packages/{id}` | guest | |
-| `POST /packages` | admin | `name`, `categoryId` (or `null`) |
-| `PUT /packages/{id}` | admin | `name`, `categoryId` (or `null`) |
+| `POST /packages` | admin | `name`, `description` (optional, up to 2000 characters), `categoryId` (or `null`) |
+| `PUT /packages/{id}` | admin | `name`, `description`, `categoryId` (or `null`) |
 | `DELETE /packages/{id}` | admin | |
 | `GET /packages/{id}/logo` | guest | |
 | `POST /packages/{id}/logo/upload` | admin | |
@@ -112,7 +112,7 @@ Browsers sending a write request from another origin get a `403` in plain text.
 
 | Status | Code |
 |---|---|
-| 400 | `invalid_json`, `invalid_user`, `invalid_role`, `invalid_name`, `invalid_order`, `unknown_category`, `unknown_package`, `invalid_logo`, `invalid_settings`, `invalid_token_input`, `invalid_version`, `not_semver`, `invalid_signature`, `invalid_update_query`, `invalid_public_key`, `invalid_identifier` |
+| 400 | `invalid_json`, `invalid_user`, `invalid_role`, `invalid_name`, `invalid_description`, `invalid_order`, `unknown_category`, `unknown_package`, `invalid_logo`, `invalid_settings`, `invalid_token_input`, `invalid_version`, `not_semver`, `invalid_signature`, `invalid_update_query`, `invalid_public_key`, `invalid_identifier` |
 | 401 | `unauthenticated`, `invalid_credentials`, `invalid_publish_token` |
 | 403 | `forbidden`, `own_role`, `role_denied` |
 | 404 | `user_not_found`, `category_not_found`, `package_not_found`, `version_not_found`, `token_not_found`, `no_logo`, `updates_unavailable` |

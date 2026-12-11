@@ -20,8 +20,9 @@ func NewController(service *Service) *Controller {
 }
 
 type input struct {
-	Name       string     `json:"name"`
-	CategoryID *uuid.UUID `json:"categoryId"`
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	CategoryID  *uuid.UUID `json:"categoryId"`
 }
 
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +52,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	created, err := c.service.Create(r.Context(), body.Name, body.CategoryID)
+	created, err := c.service.Create(r.Context(), body.Name, body.Description, body.CategoryID)
 	if err != nil {
 		fail(w, err)
 		return
@@ -68,7 +69,7 @@ func (c *Controller) Update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	updated, err := c.service.Update(r.Context(), packageID, body.Name, body.CategoryID)
+	updated, err := c.service.Update(r.Context(), packageID, body.Name, body.Description, body.CategoryID)
 	if err != nil {
 		fail(w, err)
 		return
@@ -99,13 +100,14 @@ func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 
 func fail(w http.ResponseWriter, err error) {
 	for target, status := range map[error]int{
-		ErrInvalidName:     http.StatusBadRequest,
-		ErrInvalidCategory: http.StatusBadRequest,
-		ErrNameTaken:       http.StatusConflict,
-		ErrInUse:           http.StatusConflict,
-		ErrNotFound:        http.StatusNotFound,
-		ErrNoLogoFile:      http.StatusConflict,
-		ErrInvalidLogo:     http.StatusBadRequest,
+		ErrInvalidName:        http.StatusBadRequest,
+		ErrInvalidDescription: http.StatusBadRequest,
+		ErrInvalidCategory:    http.StatusBadRequest,
+		ErrNameTaken:          http.StatusConflict,
+		ErrInUse:              http.StatusConflict,
+		ErrNotFound:           http.StatusNotFound,
+		ErrNoLogoFile:         http.StatusConflict,
+		ErrInvalidLogo:        http.StatusBadRequest,
 	} {
 		if errors.Is(err, target) {
 			failure.Write(w, status, target)
