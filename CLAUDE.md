@@ -30,7 +30,7 @@ There are no frontend tests. Backend tests use in-memory stores and need no data
 Each domain under `internal/` is a module with the same layering: `Controller` (HTTP) → `Service` (rules) → `Store` interface → Postgres implementation, wired by `NewModule` in `module.go`. Tests replace the store with an in-memory one.
 
 - All routes and their role guards are declared in `cmd/api/routes.go`. Authorization that depends on the target (such as who may change whose role) lives in the service.
-- Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish tokens, only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.
+- Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish keys (`internal/publishkey`), only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.
 - Files never pass through the API: it returns presigned URLs, the client uploads to S3, then calls a `complete` endpoint that validates the object and reads it back to compute its SHA-256.
 - `GET /updates/{identifier}` is public. The signed message is defined in `internal/core/release` and rebuilt by `scripts/publish.sh` and by client apps (see `docs/app-updates.md`), so changing it breaks all of them.
 - Records are soft deleted (`deleted_at`). Queries must filter on it, and uniqueness is enforced by partial indexes.

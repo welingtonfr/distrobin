@@ -2,8 +2,6 @@ package pkg
 
 import (
 	"context"
-	"strings"
-	"unicode/utf8"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
@@ -69,15 +67,4 @@ func (s *Service) Update(ctx context.Context, packageID uuid.UUID, name string, 
 
 func (s *Service) Delete(ctx context.Context, packageID uuid.UUID) error {
 	return s.store.Delete(ctx, packageID)
-}
-
-func newPackage(packageID uuid.UUID, name string, categoryID *uuid.UUID) (Package, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 100 {
-		return Package{}, ErrInvalidName
-	}
-	if categoryID != nil && *categoryID == uuid.Nil() {
-		return Package{}, ErrInvalidCategory
-	}
-	return Package{ID: packageID, Name: name, CategoryID: categoryID}, nil
 }

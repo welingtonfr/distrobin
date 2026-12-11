@@ -7,7 +7,7 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
-	"github.com/welingtonfr/distrobin/internal/token"
+	"github.com/welingtonfr/distrobin/internal/publishkey"
 )
 
 type publishStore struct {
@@ -46,8 +46,8 @@ func TestPublish(t *testing.T) {
 	for _, auto := range []bool{false, true} {
 		store := &publishStore{}
 		service := NewService(store, &fakeFiles{size: 1})
-		key := token.Token{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: auto}
-		input := Version{Tag: "1", Platform: platform.Linux, Filename: "a", PackageID: key.PackageID, TokenID: key.ID.String()}
+		key := publishkey.Key{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: auto}
+		input := Version{Tag: "1", Platform: platform.Linux, Filename: "a", PackageID: key.PackageID, KeyID: key.ID.String()}
 
 		first, oldLink, err := service.Publish(ctx, input)
 		if err != nil {
@@ -60,7 +60,7 @@ func TestPublish(t *testing.T) {
 		other := key
 		other.ID = uuid.NewV7()
 		if _, err := service.CompletePublish(ctx, first.ID, other, ""); err != ErrNotFound {
-			t.Errorf("outro token confirmou: %v", err)
+			t.Errorf("outra chave confirmou: %v", err)
 		}
 		done, err := service.CompletePublish(ctx, first.ID, key, "")
 		want := map[bool]Status{false: Waiting, true: Approved}[auto]
@@ -74,8 +74,8 @@ func TestPublish(t *testing.T) {
 
 	updating := &publishStore{updates: true}
 	guarded := NewService(updating, &fakeFiles{size: 1})
-	auto := token.Token{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: true}
-	pending, _, err := guarded.Publish(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", PackageID: auto.PackageID, TokenID: auto.ID.String()})
+	auto := publishkey.Key{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: true}
+	pending, _, err := guarded.Publish(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", PackageID: auto.PackageID, KeyID: auto.ID.String()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestPublish(t *testing.T) {
 
 	store := &publishStore{saved: &Version{Status: Uploading}}
 	service := NewService(store, &fakeFiles{})
-	if _, _, err := service.Publish(ctx, Version{Tag: "1", Platform: platform.Linux, Filename: "a", TokenID: "x"}); err != ErrTagTaken {
+	if _, _, err := service.Publish(ctx, Version{Tag: "1", Platform: platform.Linux, Filename: "a", KeyID: "x"}); err != ErrTagTaken {
 		t.Errorf("tomou envio de pessoa: %v", err)
 	}
 }

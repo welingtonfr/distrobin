@@ -179,7 +179,7 @@ func (c *Controller) Share(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) Shared(w http.ResponseWriter, r *http.Request) {
-	link, err := c.service.SharedDownloadURL(r.Context(), r.PathValue("token"))
+	link, err := c.service.SharedDownloadURL(r.Context(), r.PathValue("code"))
 	if err != nil {
 		fail(w, err)
 		return
@@ -191,11 +191,7 @@ func (c *Controller) Shared(w http.ResponseWriter, r *http.Request) {
 // só tester para cima vê o que não foi aprovado; na dúvida, esconde
 func onlyApproved(r *http.Request) bool {
 	user, _ := auth.CurrentUser(r.Context())
-	switch user.Role {
-	case auth.Tester, auth.Admin, auth.Superadmin:
-		return false
-	}
-	return true
+	return !user.Role.CanTest()
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {

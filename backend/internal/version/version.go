@@ -1,11 +1,17 @@
 package version
 
 import (
+	"cmp"
 	"fmt"
+	"path"
+	"regexp"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
@@ -30,7 +36,7 @@ type Version struct {
 	UploadedBy  uuid.UUID         `json:"uploadedBy"`
 	PackageID   uuid.UUID         `json:"packageId"`
 	Status      Status            `json:"status"`
-	TokenID     string            `json:"tokenId,omitempty"`
+	KeyID     string            `json:"keyId,omitempty"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
 	Arch        platform.Arch     `json:"arch"`
@@ -51,4 +57,59 @@ func (v *Version) UpdateStatus(next Status) error {
 	}
 	v.Status = next
 	return nil
+}
+
+var validFormat = regexp.MustCompile(`^[a-z0-9]{1,16}$`)
+
+const maxSize = 500 << 20
+
+func validSize(size int64) bool {
+	return size > 0 && size <= maxSize
+}
+
+func (v *Version) normalize() error {
+	v.Tag = strings.TrimSpace(v.Tag)
+	v.Filename = cleanName(v.Filename)
+	v.Arch = cmp.Or(v.Arch, platform.Universal)
+	v.Format = formatOf(v.Filename)
+	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() ||
+		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
+		return ErrInvalidInput
+	}
+	return nil
+}
+
+func (v Version) uploadPath(name string) string {
+	return "uploads/" + v.ID.String() + "/" + name
+}
+
+func (v Version) storedPath() string {
+	return "versions/" + v.ID.String() + "/" + id.New().String() + "/" + v.Filename
+}
+
+func (v Version) visibleTo(onlyApproved bool) bool {
+	return !onlyApproved || v.Status == Approved
+}
+
+func (v Version) canRetag() error {
+	if v.Signature != "" {
+		return ErrSignedTag
+	}
+	return nil
+}
+
+func cleanName(name string) string {
+	return path.Base(strings.ReplaceAll(name, `\`, "/"))
+}
+
+func formatOf(filename string) string {
+	ext := strings.ToLower(strings.TrimPrefix(path.Ext(cleanName(filename)), "."))
+	if validFormat.MatchString(ext) {
+		return ext
+	}
+	return ""
+}
+
+func validText(tag, changelog string) bool {
+	return tag != "" && utf8.RuneCountInString(tag) <= 50 && utf8.RuneCountInString(changelog) <= 10000
 }

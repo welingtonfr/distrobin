@@ -13,7 +13,7 @@ import (
 const shareTTL = 7 * 24 * time.Hour
 
 type Share struct {
-	Token     string    `json:"token"`
+	Code      string    `json:"code"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
@@ -33,12 +33,12 @@ func (s *Service) Share(ctx context.Context, versionID uuid.UUID, onlyApproved b
 	}
 	expires := time.Now().Add(shareTTL).Truncate(time.Second)
 	payload := binary.BigEndian.AppendUint64(v.ID[:], uint64(expires.Unix()))
-	token := append(payload, s.shareMAC(payload)...)
-	return Share{Token: base64.RawURLEncoding.EncodeToString(token), ExpiresAt: expires}, nil
+	code := append(payload, s.shareMAC(payload)...)
+	return Share{Code: base64.RawURLEncoding.EncodeToString(code), ExpiresAt: expires}, nil
 }
 
-func (s *Service) SharedDownloadURL(ctx context.Context, token string) (string, error) {
-	raw, err := base64.RawURLEncoding.DecodeString(token)
+func (s *Service) SharedDownloadURL(ctx context.Context, code string) (string, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(code)
 	if err != nil || len(raw) != 16+8+sha256.Size {
 		return "", ErrNotFound
 	}

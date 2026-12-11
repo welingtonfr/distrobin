@@ -2,8 +2,6 @@ package category
 
 import (
 	"context"
-	"strings"
-	"unicode/utf8"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
@@ -66,15 +64,4 @@ func (s *Service) Update(ctx context.Context, categoryID uuid.UUID, name string,
 
 func (s *Service) Delete(ctx context.Context, categoryID uuid.UUID) error {
 	return s.store.Delete(ctx, categoryID)
-}
-
-func newCategory(categoryID uuid.UUID, name string, order int) (Category, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 100 {
-		return Category{}, ErrInvalidName
-	}
-	if order < 0 || order > 9999 {
-		return Category{}, ErrInvalidOrder
-	}
-	return Category{ID: categoryID, Name: name, Order: order}, nil
 }

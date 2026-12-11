@@ -5,7 +5,7 @@ inputs:
     description: Base URL of the distrobin API, e.g. https://releases.example.com/api
     required: true
   token:
-    description: Publish token of the package (store it as a secret)
+    description: Publish key of the package (store it as a secret)
     required: true
   tag:
     description: Version tag

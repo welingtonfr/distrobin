@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { canTest, isAdmin, useUser } from "@/features/auth/api";
-import { PublishTokens } from "@/features/tokens/components/PublishTokens";
+import { PublishKeys } from "@/features/publishkeys/components/PublishKeys";
 import { UpdateSettings } from "@/features/updates/components/UpdateSettings";
 import { useVersions } from "@/features/versions/api";
 import { UploadForm } from "@/features/versions/components/UploadForm";
@@ -22,7 +22,7 @@ export function PackagePage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab");
   const tab =
-    isAdmin(user) && (requested === "tokens" || requested === "updates")
+    isAdmin(user) && (requested === "keys" || requested === "updates")
       ? requested
       : "versions";
   const navigate = useNavigate();
@@ -76,7 +76,7 @@ export function PackagePage() {
         <TabsList>
           <TabsTrigger value="versions">{t("versions.title")}</TabsTrigger>
           {isAdmin(user) && (
-            <TabsTrigger value="tokens">{t("tokens.title")}</TabsTrigger>
+            <TabsTrigger value="keys">{t("publishKeys.title")}</TabsTrigger>
           )}
           {isAdmin(user) && (
             <TabsTrigger value="updates">{t("updates.title")}</TabsTrigger>
@@ -109,8 +109,8 @@ export function PackagePage() {
           )}
         </TabsContent>
         {isAdmin(user) && (
-          <TabsContent value="tokens" forceMount>
-            <PublishTokens key={packageId} packageId={packageId} />
+          <TabsContent value="keys" forceMount>
+            <PublishKeys key={packageId} packageId={packageId} />
           </TabsContent>
         )}
         {isAdmin(user) && (

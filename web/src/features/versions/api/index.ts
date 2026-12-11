@@ -23,11 +23,11 @@ export type Version = {
   status: Status
 }
 
-type Share = { token: string; expiresAt: string }
+type Share = { code: string; expiresAt: string }
 
 export async function shareLink(versionId: string) {
   const share = await api.post(`versions/${versionId}/share`).json<Share>()
-  return { url: `${location.origin}/api/share/${share.token}`, expiresAt: new Date(share.expiresAt) }
+  return { url: `${location.origin}/api/share/${share.code}`, expiresAt: new Date(share.expiresAt) }
 }
 
 type VersionPage = { items: Version[]; next?: string }

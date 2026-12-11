@@ -1,14 +1,10 @@
 package version
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"log"
-	"path"
-	"regexp"
 	"strings"
-	"unicode/utf8"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
@@ -31,17 +27,6 @@ var (
 	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
 )
 
-var validFormat = regexp.MustCompile(`^[a-z0-9]{1,16}$`)
-
-const (
-	defaultPage = 50
-	maxPage     = 100
-)
-
-// shortcut: limite fixo de 500 MB, virar configuração se algum binário passar disso
-const maxSize = 500 << 20
-
-// Store: Create devolve ErrTagTaken e ErrInvalidPackage; UpdateStatus e MarkUploaded só gravam se o status não tiver mudado.
 type Store interface {
 	List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error)
 	Find(ctx context.Context, versionID uuid.UUID) (Version, error)
@@ -73,65 +58,23 @@ func NewService(store Store, files Files) *Service {
 	return &Service{store: store, files: files}
 }
 
-func (s *Service) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) (Page, error) {
-	if before != "" {
-		if _, err := uuid.Parse(before); err != nil {
-			return Page{}, ErrInvalidInput
-		}
-	}
-	if limit < 1 || limit > maxPage {
-		limit = defaultPage
-	}
-	rows, err := s.store.List(ctx, packageID, onlyApproved, before, limit+1)
-	if err != nil {
-		return Page{}, err
-	}
-	return paginate(rows, limit), nil
-}
-
-type Page struct {
-	Items []Version `json:"items"`
-	Next  string    `json:"next,omitempty"`
-}
-
-func paginate(rows []Version, limit int) Page {
-	page := Page{Items: []Version{}}
-	tags, current := 0, ""
-	for _, v := range rows {
-		if tags == 0 || v.Tag != current {
-			tags, current = tags+1, v.Tag
-		}
-		if tags > limit {
-			page.Next = page.Items[len(page.Items)-1].ID.String()
-			break
-		}
-		page.Items = append(page.Items, v)
-	}
-	return page
-}
-
 func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
-	if err == nil && onlyApproved && v.Status != Approved {
+	if err == nil && !v.visibleTo(onlyApproved) {
 		return Version{}, ErrNotFound
 	}
 	return v, err
 }
 
 func (s *Service) Create(ctx context.Context, v Version) (Version, string, error) {
-	v.Tag = strings.TrimSpace(v.Tag)
-	v.Filename = cleanName(v.Filename)
-	v.Arch = cmp.Or(v.Arch, platform.Universal)
-	v.Format = formatOf(v.Filename)
-	if !validText(v.Tag, v.Changelog) || !v.Platform.Valid() || !v.Arch.Valid() ||
-		v.Filename == "." || v.Filename == ".." || v.Filename == "/" {
-		return Version{}, "", ErrInvalidInput
+	if err := v.normalize(); err != nil {
+		return Version{}, "", err
 	}
 	if _, err := s.checkTag(ctx, v.PackageID, v.Tag); err != nil {
 		return Version{}, "", err
 	}
 	v.ID, v.Status = id.New(), Uploading
-	v.StoragePath = "uploads/" + v.ID.String() + "/" + v.Filename
+	v.StoragePath = v.uploadPath(v.Filename)
 
 	link, err := s.files.UploadURL(ctx, v.StoragePath)
 	if err != nil {
@@ -164,7 +107,7 @@ func (s *Service) CompleteSigned(ctx context.Context, versionID uuid.UUID, signa
 	if v.Status != Uploading {
 		return Version{}, ErrInvalidTransition
 	}
-	final := "versions/" + v.ID.String() + "/" + id.New().String() + "/" + v.Filename
+	final := v.storedPath()
 	size, err := s.files.Copy(ctx, v.StoragePath, final)
 	if errors.Is(err, storage.ErrNotFound) {
 		return Version{}, ErrNoFile
@@ -172,7 +115,7 @@ func (s *Service) CompleteSigned(ctx context.Context, versionID uuid.UUID, signa
 	if err != nil {
 		return Version{}, err
 	}
-	if size <= 0 || size > maxSize {
+	if !validSize(size) {
 		s.removeFile(ctx, final)
 		s.removeFile(ctx, v.StoragePath)
 		return Version{}, ErrTooLarge
@@ -218,8 +161,8 @@ func (s *Service) Update(ctx context.Context, versionID uuid.UUID, tag, changelo
 		return Version{}, err
 	}
 	if tag != v.Tag {
-		if v.Signature != "" {
-			return Version{}, ErrSignedTag
+		if err := v.canRetag(); err != nil {
+			return Version{}, err
 		}
 		if _, err := s.checkTag(ctx, v.PackageID, tag); err != nil {
 			return Version{}, err
@@ -276,20 +219,4 @@ func (s *Service) removeFile(ctx context.Context, key string) {
 	if err := s.files.Remove(context.WithoutCancel(ctx), key); err != nil {
 		log.Printf("remover %s: %v", key, err)
 	}
-}
-
-func cleanName(name string) string {
-	return path.Base(strings.ReplaceAll(name, `\`, "/"))
-}
-
-func formatOf(filename string) string {
-	ext := strings.ToLower(strings.TrimPrefix(path.Ext(cleanName(filename)), "."))
-	if validFormat.MatchString(ext) {
-		return ext
-	}
-	return ""
-}
-
-func validText(tag, changelog string) bool {
-	return tag != "" && utf8.RuneCountInString(tag) <= 50 && utf8.RuneCountInString(changelog) <= 10000
 }

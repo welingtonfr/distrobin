@@ -7,7 +7,7 @@ A **package** is one app or binary you distribute. It holds the [versions](versi
 - The name has 1 to 100 characters and is unique.
 - The category is optional. Packages without one are listed under **Uncategorized**.
 - Use the search field on **Packages** to filter by name.
-- A package can only be deleted after its versions are deleted. Its publish tokens stop working.
+- A package can only be deleted after its versions are deleted. Its publish keys stop working.
 
 ![Packages grouped by category](images/packages.png)
 
@@ -16,7 +16,7 @@ The package page has these tabs:
 | Tab | Visible to | Content |
 |---|---|---|
 | Versions | everyone | The [versions](versions.md) |
-| Publish tokens | admins | [Publishing from CI](publishing.md) |
+| Publish keys | admins | [Publishing from CI](publishing.md) |
 | Updates | admins | [App updates](app-updates.md) |
 
 ## Categories

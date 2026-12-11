@@ -60,7 +60,7 @@ func (s *PostgresStore) Create(ctx context.Context, v Version) error {
 		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status, token_id, arch, format)
 		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9, NULLIF($10, '')::uuid, $11, $12 FROM p`,
 		v.ID.String(), v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
-		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.TokenID, string(v.Arch), v.Format)
+		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.KeyID, string(v.Arch), v.Format)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidPackage
 	}
@@ -133,7 +133,7 @@ func (s *PostgresStore) Resume(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE versions SET storage_path = $2, filename = $3, changelog = $4,
 		token_id = $5::uuid, uploaded_by = $6::uuid, updated_at = now()
 		WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
-		v.ID.String(), v.StoragePath, v.Filename, v.Changelog, v.TokenID, v.UploadedBy.String())
+		v.ID.String(), v.StoragePath, v.Filename, v.Changelog, v.KeyID, v.UploadedBy.String())
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidTransition
 	}
@@ -144,7 +144,7 @@ func scan(row pgx.CollectableRow) (Version, error) {
 	var v Version
 	var versionID, uploadedBy, packageID string
 	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
-		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.TokenID,
+		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.KeyID,
 		&v.Arch, &v.SHA256, &v.Size, &v.Signature, &v.Format)
 	if err != nil {
 		return v, err

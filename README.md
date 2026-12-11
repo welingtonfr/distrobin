@@ -23,15 +23,15 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 | Packages | App updates |
 |---|---|
 | ![Packages grouped by category](docs/images/packages.png) | ![Update settings of a package](docs/images/updates.png) |
-| **Dark theme** | **Publish tokens** |
-| ![Versions in the dark theme](docs/images/versions-dark.png) | ![Publish tokens of a package](docs/images/publish-tokens.png) |
+| **Dark theme** | **Publish keys** |
+| ![Versions in the dark theme](docs/images/versions-dark.png) | ![Publish keys of a package](docs/images/publish-tokens.png) |
 
 ## Features
 
 - [Packages and categories](docs/packages-and-categories.md), each package with an optional logo
 - [Versions](docs/versions.md) with a review flow and SHA-256 of every file
 - [Direct uploads and downloads](docs/configuration.md#file-storage) to AWS S3, Cloudflare R2 or compatible storage
-- [Publishing from CI](docs/publishing.md) with per-package tokens and a GitHub Action
+- [Publishing from CI](docs/publishing.md) with per-package keys and a GitHub Action
 - [Update checks for your apps](docs/app-updates.md), with signed downloads
 - [Users and roles](docs/users-and-roles.md)
 - [Rate limits and caching](docs/abuse-protection.md)

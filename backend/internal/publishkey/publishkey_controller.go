@@ -1,4 +1,4 @@
-package token
+package publishkey
 
 import (
 	"context"
@@ -24,8 +24,8 @@ func NewController(service *Service) *Controller {
 
 type contextKey struct{}
 
-func Current(ctx context.Context) (Token, bool) {
-	t, ok := ctx.Value(contextKey{}).(Token)
+func Current(ctx context.Context) (Key, bool) {
+	t, ok := ctx.Value(contextKey{}).(Key)
 	return t, ok
 }
 
@@ -50,12 +50,12 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	tokens, err := c.service.List(r.Context(), packageID)
+	keys, err := c.service.List(r.Context(), packageID)
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	response.JSON(w, http.StatusOK, tokens)
+	response.JSON(w, http.StatusOK, keys)
 }
 
 func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
@@ -77,21 +77,21 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t, secret, err := c.service.Create(r.Context(),
-		Token{Name: body.Name, AutoApprove: body.AutoApprove, PackageID: packageID, CreatedBy: user.ID}, body.Days)
+		Key{Name: body.Name, AutoApprove: body.AutoApprove, PackageID: packageID, CreatedBy: user.ID}, body.Days)
 	if err != nil {
 		fail(w, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	response.JSON(w, http.StatusCreated, map[string]any{"token": t, "secret": secret})
+	response.JSON(w, http.StatusCreated, map[string]any{"key": t, "secret": secret})
 }
 
 func (c *Controller) Revoke(w http.ResponseWriter, r *http.Request) {
-	tokenID, ok := pathID(w, r)
+	keyID, ok := pathID(w, r)
 	if !ok {
 		return
 	}
-	if err := c.service.Revoke(r.Context(), tokenID); err != nil {
+	if err := c.service.Revoke(r.Context(), keyID); err != nil {
 		fail(w, err)
 		return
 	}
@@ -119,6 +119,6 @@ func fail(w http.ResponseWriter, err error) {
 			return
 		}
 	}
-	log.Printf("token: %v", err)
+	log.Printf("chave de publicação: %v", err)
 	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

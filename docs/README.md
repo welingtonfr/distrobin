@@ -11,7 +11,7 @@
 - [Users and roles](users-and-roles.md)
 - [Packages and categories](packages-and-categories.md)
 - [Versions](versions.md): upload, review and download
-- [Publishing from CI](publishing.md): tokens, GitHub Actions and the script
+- [Publishing from CI](publishing.md): publish keys, GitHub Actions and the script
 - [App updates](app-updates.md): let your apps find and install new versions
 - [Abuse protection](abuse-protection.md): rate limits and caching
 - [Branding](branding.md): name, color and logo

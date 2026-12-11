@@ -30,7 +30,7 @@ As an admin, open the package and go to **Updates**:
 While updates are enabled:
 
 - Version tags must follow SemVer (`1.2.0` or `v1.2.0`).
-- Publish tokens do not approve on their own.
+- Publish keys do not approve on their own.
 - Anyone who knows or guesses the identifier can see the newest approved version and, if it is signed, download it. Do not enable updates for private software.
 
 ### 3. Sign in your pipeline
@@ -55,7 +55,7 @@ The server computes the SHA-256 of the stored file and refuses the upload if the
 
 ## The identifier
 
-Apps ask by the identifier, not by the internal package ID. If you delete a package, you can create it again with the same identifier: set the public key, create a new publish token and publish the versions. Installed apps need no change.
+Apps ask by the identifier, not by the internal package ID. If you delete a package, you can create it again with the same identifier: set the public key, create a new publish key and publish the versions. Installed apps need no change.
 
 Two active packages cannot share an identifier. Changing it cuts off installed apps, and versions signed under the old one only notify.
 

@@ -9,7 +9,6 @@ import (
 	"github.com/minio/minio-go/v7"
 )
 
-// Read devolve no máximo limit bytes do objeto.
 func (s *S3) Read(ctx context.Context, key string, limit int64) ([]byte, error) {
 	object, err := s.client.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{})
 	if err != nil {
@@ -29,7 +28,6 @@ func (s *S3) Write(ctx context.Context, key string, data []byte, contentType str
 	return err
 }
 
-// ViewURL gera um link temporário para exibir o objeto no navegador.
 func (s *S3) ViewURL(ctx context.Context, key string) (string, error) {
 	if s.cdn != nil {
 		return s.cdn.sign(key, 5*time.Minute)

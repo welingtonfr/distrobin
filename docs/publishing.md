@@ -1,21 +1,21 @@
 # Publishing from CI
 
-A pipeline can upload versions with a publish token.
+A pipeline can upload versions with a publish key.
 
-## Publish tokens
+## Publish keys
 
-As an admin, open the package, go to **Publish tokens** and create one. It is shown only once.
+As an admin, open the package, go to **Publish keys** and create one. It is shown only once.
 
-![Publish tokens of a package](images/publish-tokens.png)
+![Publish keys of a package](images/publish-tokens.png)
 
-- A token works for a single package and can only upload.
+- A key works for a single package and can only upload.
 - It lasts from 1 to 365 days and can be revoked at any time.
 - It stops working if the package is deleted or if the admin who created it is no longer an admin.
-- Versions wait for approval, unless the token was created with **Approve automatically**. Treat such a token as production access. Packages with [updates](app-updates.md) enabled are never approved automatically.
+- Versions wait for approval, unless the key was created with **Approve automatically**. Treat such a key as production access. Packages with [updates](app-updates.md) enabled are never approved automatically.
 
 ## GitHub Actions
 
-Save the token in your repository as the secret `DISTROBIN_TOKEN` and add the step:
+Save the key in your repository as the secret `DISTROBIN_TOKEN` and add the step:
 
 ```yaml
 - uses: welingtonfr/distrobin/actions/publish@main
@@ -30,7 +30,7 @@ Save the token in your repository as the secret `DISTROBIN_TOKEN` and add the st
 | Input | Required | Description |
 |---|---|---|
 | `url` | yes | Address of the API, ending in `/api` |
-| `token` | yes | Publish token |
+| `token` | yes | Publish key |
 | `tag` | yes | Version tag |
 | `platform` | yes | `linux`, `windows`, `macos`, `android` or `ios` |
 | `file` | yes | File to upload |

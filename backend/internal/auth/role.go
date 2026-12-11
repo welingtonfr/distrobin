@@ -13,6 +13,10 @@ func (r Role) CanManage(target Role) bool {
 	return r == Superadmin || target != Superadmin
 }
 
+func (r Role) CanTest() bool {
+	return r == Tester || r == Admin || r == Superadmin
+}
+
 func (r Role) Valid() bool {
 	switch r {
 	case Guest, Tester, Admin, Superadmin:

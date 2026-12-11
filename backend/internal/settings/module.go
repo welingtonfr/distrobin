@@ -2,7 +2,6 @@ package settings
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/welingtonfr/distrobin/internal/core/logo"
 )
 

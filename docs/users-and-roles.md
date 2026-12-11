@@ -8,7 +8,7 @@ There is no public sign-up. The first `superadmin` is created by the API on star
 |---|---|
 | `guest` | See all packages, see and download approved versions |
 | `tester` | Also see versions in any status, upload, edit, approve, refuse and expire them |
-| `admin` | Also manage categories, packages, publish tokens and update settings, delete versions, register users and change roles |
+| `admin` | Also manage categories, packages, publish keys and update settings, delete versions, register users and change roles |
 | `superadmin` | Also change the [branding](branding.md) |
 
 Access is not separated by package: a role applies to the whole installation.

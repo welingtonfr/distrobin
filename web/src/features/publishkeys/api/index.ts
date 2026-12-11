@@ -1,4 +1,4 @@
-export type PublishToken = {
+export type PublishKey = {
   id: string
   name: string
   autoApprove: boolean

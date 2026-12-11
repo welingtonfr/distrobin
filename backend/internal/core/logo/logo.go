@@ -26,7 +26,6 @@ type Files interface {
 	ViewURL(ctx context.Context, key string) (string, error)
 }
 
-// Publish valida o que foi enviado e grava em `to`, uma chave que o link de envio não alcança.
 func Publish(ctx context.Context, files Files, from, to string) error {
 	data, err := files.Read(ctx, from, MaxSize+1)
 	if errors.Is(err, storage.ErrNotFound) {
@@ -35,7 +34,6 @@ func Publish(ctx context.Context, files Files, from, to string) error {
 	if err != nil {
 		return err
 	}
-	// o tipo vem do conteúdo, não do que o cliente declarou; SVG fica de fora por aceitar script
 	contentType := http.DetectContentType(data)
 	valid := contentType == "image/png" || contentType == "image/jpeg" || contentType == "image/webp"
 	if len(data) > MaxSize || !valid {
@@ -49,7 +47,6 @@ func Publish(ctx context.Context, files Files, from, to string) error {
 	return nil
 }
 
-// Remove apaga sem interromper a operação: a falha só vai para o log.
 func Remove(ctx context.Context, files Files, key string) {
 	if err := files.Remove(context.WithoutCancel(ctx), key); err != nil {
 		log.Printf("remover %s: %v", key, err)

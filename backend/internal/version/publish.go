@@ -13,7 +13,7 @@ import (
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 	"github.com/welingtonfr/distrobin/internal/platform"
-	"github.com/welingtonfr/distrobin/internal/token"
+	"github.com/welingtonfr/distrobin/internal/publishkey"
 )
 
 func (s *Service) Publish(ctx context.Context, v Version) (Version, string, error) {
@@ -22,12 +22,12 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 		return created, link, err
 	}
 	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, cmp.Or(v.Arch, platform.Universal), formatOf(v.Filename), v.Tag)
-	if findErr != nil || existing.Status != Uploading || existing.TokenID == "" {
+	if findErr != nil || existing.Status != Uploading || existing.KeyID == "" {
 		return Version{}, "", err
 	}
-	existing.StoragePath = "uploads/" + existing.ID.String() + "/" + id.New().String()
+	existing.StoragePath = existing.uploadPath(id.New().String())
 	existing.Filename, existing.Changelog = cleanName(v.Filename), v.Changelog
-	existing.TokenID, existing.UploadedBy = v.TokenID, v.UploadedBy
+	existing.KeyID, existing.UploadedBy = v.KeyID, v.UploadedBy
 	link, err = s.files.UploadURL(ctx, existing.StoragePath)
 	if err != nil {
 		return Version{}, "", err
@@ -43,12 +43,12 @@ func (s *Service) Identifier(ctx context.Context, packageID uuid.UUID) (string, 
 	return policy.Identifier, err
 }
 
-func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t token.Token, signature string) (Version, error) {
+func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t publishkey.Key, signature string) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
 		return Version{}, err
 	}
-	if v.PackageID != t.PackageID || v.TokenID != t.ID.String() {
+	if v.PackageID != t.PackageID || v.KeyID != t.ID.String() {
 		return Version{}, ErrNotFound
 	}
 	done, err := s.CompleteSigned(ctx, versionID, signature)
@@ -63,7 +63,7 @@ func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t to
 }
 
 func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
-	t, ok := token.Current(r.Context())
+	t, ok := publishkey.Current(r.Context())
 	if !ok {
 		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
@@ -80,7 +80,7 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 	}
 	v, link, err := c.service.Publish(r.Context(), Version{
 		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch,
-		PackageID: t.PackageID, UploadedBy: t.CreatedBy, TokenID: t.ID.String(),
+		PackageID: t.PackageID, UploadedBy: t.CreatedBy, KeyID: t.ID.String(),
 	})
 	if err != nil {
 		fail(w, err)
@@ -100,7 +100,7 @@ func (c *Controller) PublishComplete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	t, ok := token.Current(r.Context())
+	t, ok := publishkey.Current(r.Context())
 	if !ok {
 		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
 		return
