@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { isAdmin, useMe } from '@/features/auth/api'
 import { Brand } from '@/features/settings/components/Brand'
+import { ChangePassword } from '@/features/users/components/ChangePassword'
 import { api } from '@/shared/api'
 import { LanguageSelect } from '@/shared/components/LanguageSelect'
 import { ThemeToggle } from '@/shared/components/ThemeToggle'
@@ -42,6 +43,7 @@ export function Layout() {
             <span className="max-w-full truncate">
               {me.data.name} <span className="font-mono text-xs text-muted-foreground">[{me.data.role}]</span>
             </span>
+            <ChangePassword />
             <LanguageSelect />
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={() => logout.mutate(undefined)}>{t('nav.signOut')}</Button>

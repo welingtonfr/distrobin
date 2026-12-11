@@ -12,6 +12,8 @@ export const assignableRoles = (actor: User) =>
 export const canChangeRole = (actor: User, target: User) =>
   actor.id !== target.id && assignableRoles(actor).includes(target.role)
 
+export const canDelete = (actor: User, target: User) => actor.role === 'superadmin' && actor.id !== target.id
+
 export const useUsers = (page: number) =>
   useQuery({
     queryKey: ['users', page],
@@ -20,3 +22,8 @@ export const useUsers = (page: number) =>
   })
 
 export const setRole = (userId: string, role: string) => api.patch(`users/${userId}/role`, { json: { role } })
+
+export const deleteUser = (userId: string) => api.delete(`users/${userId}`)
+
+export const changePassword = (current: string, next: string) =>
+  api.put('auth/password', { json: { current, new: next } })

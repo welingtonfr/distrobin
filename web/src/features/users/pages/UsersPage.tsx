@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isAdmin, useUser } from '@/features/auth/api'
 import { errorMessage } from '@/shared/api'
-import { canChangeRole, useUsers } from '../api'
+import { canChangeRole, canDelete, useUsers } from '../api'
+import { DeleteUser } from '../components/DeleteUser'
 import { NewUser } from '../components/NewUser'
 import { RoleForm } from '../components/RoleForm'
 
@@ -48,8 +49,9 @@ export function UsersPage() {
                 </TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell className="font-mono text-xs">{user.role}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="space-x-2 text-right">
                   {canChangeRole(actor, user) && <RoleForm actor={actor} target={user} />}
+                  {canDelete(actor, user) && <DeleteUser target={user} />}
                 </TableCell>
               </TableRow>
             ))}

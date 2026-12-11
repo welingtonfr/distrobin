@@ -59,3 +59,41 @@ func (c *Controller) SetRole(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (c *Controller) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	actor, ok := CurrentUser(r.Context())
+	if !ok {
+		fail(w, ErrUnauthenticated)
+		return
+	}
+	userID, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		fail(w, ErrUserNotFound)
+		return
+	}
+	if err := c.service.DeleteUser(r.Context(), actor, userID); err != nil {
+		fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (c *Controller) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	actor, ok := CurrentUser(r.Context())
+	if !ok {
+		fail(w, ErrUnauthenticated)
+		return
+	}
+	body, ok := request.Decode[struct {
+		Current string `json:"current"`
+		New     string `json:"new"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	if err := c.service.ChangePassword(r.Context(), actor, body.Current, body.New); err != nil {
+		fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

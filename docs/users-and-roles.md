@@ -19,14 +19,19 @@ Admins find them under **Users**:
 
 - Register an account with name, email and password (8 to 128 characters). New accounts are `guest`.
 - Change a role. It takes effect on the next request of that user.
+- Delete an account (superadmins only). The person is signed out on their next request, and the email can be registered again.
 - The list is paginated, 20 per page.
 
 ![List of users and their roles](images/users.png)
 
 Two rules protect the installation:
 
-- Nobody can change their own role.
-- Only a `superadmin` can grant `superadmin` or change a `superadmin`.
+- Nobody can change or delete their own account from the list.
+- Only a `superadmin` can grant `superadmin`, change a `superadmin` or delete any account.
+
+## Changing your password
+
+Everyone, whatever the role, uses **Change password** in the header. It asks for the current password and a new one (8 to 128 characters). Sessions that are already open stay valid until they expire, so there is no way yet to sign out other devices. Nobody can reset the password of another user. If someone forgets theirs, a superadmin has to delete the account and register it again.
 
 ## Sessions
 

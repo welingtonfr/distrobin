@@ -46,6 +46,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("POST /auth/register", admin(authModule.Controller.Register))
 	mux.HandleFunc("GET /users", admin(authModule.Controller.ListUsers))
 	mux.HandleFunc("PATCH /users/{id}/role", admin(authModule.Controller.SetRole))
+	mux.HandleFunc("PUT /auth/password", logins.Limit(guest(authModule.Controller.ChangePassword)))
 
 	brand := settings.NewModule(pool, files).Controller
 	superadmin := func(h http.HandlerFunc) http.HandlerFunc {
@@ -54,6 +55,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	// leitura pública: a tela de login precisa da marca
 	mux.HandleFunc("GET /settings", brand.Get)
 	mux.HandleFunc("GET /settings/logo", brand.Logo)
+	mux.HandleFunc("DELETE /users/{id}", superadmin(authModule.Controller.DeleteUser))
 	mux.HandleFunc("PUT /settings", superadmin(brand.Update))
 	mux.HandleFunc("POST /settings/logo/upload", superadmin(brand.LogoUpload))
 	mux.HandleFunc("POST /settings/logo/complete", superadmin(brand.LogoComplete))

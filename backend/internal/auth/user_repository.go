@@ -74,6 +74,25 @@ func (p *PostgresUsers) UpdateRole(ctx context.Context, userID uuid.UUID, role R
 	return nil
 }
 
+func (p *PostgresUsers) UpdatePassword(ctx context.Context, userID uuid.UUID, hash string) error {
+	return p.touch(ctx, `UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, userID, hash)
+}
+
+func (p *PostgresUsers) Delete(ctx context.Context, userID uuid.UUID) error {
+	return p.touch(ctx, `UPDATE users SET deleted_at = now(), updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, userID)
+}
+
+func (p *PostgresUsers) touch(ctx context.Context, query string, userID uuid.UUID, args ...any) error {
+	tag, err := p.pool.Exec(ctx, query, append([]any{userID.String()}, args...)...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
 // where é sempre uma constante deste arquivo; o valor vai como parâmetro.
 func (p *PostgresUsers) findOne(ctx context.Context, where, value string) (User, error) {
 	var u User

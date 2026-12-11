@@ -56,6 +56,27 @@ func (m memoryStore) UpdateRole(_ context.Context, userID uuid.UUID, role Role) 
 	return ErrUserNotFound
 }
 
+func (m memoryStore) UpdatePassword(_ context.Context, userID uuid.UUID, hash string) error {
+	for email, u := range m {
+		if u.ID == userID {
+			u.PasswordHash = hash
+			m[email] = u
+			return nil
+		}
+	}
+	return ErrUserNotFound
+}
+
+func (m memoryStore) Delete(_ context.Context, userID uuid.UUID) error {
+	for email, u := range m {
+		if u.ID == userID {
+			delete(m, email)
+			return nil
+		}
+	}
+	return ErrUserNotFound
+}
+
 func TestBootstrap(t *testing.T) {
 	ctx := context.Background()
 	store := memoryStore{}

@@ -3,8 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/mail"
-	"strings"
 	"time"
 	"uuid"
 
@@ -12,7 +10,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
-	"github.com/welingtonfr/distrobin/internal/core/id"
 )
 
 var (
@@ -22,14 +19,6 @@ var (
 	ErrUserNotFound       = failure.New("user_not_found", "user not found")
 	ErrUnauthenticated    = failure.Unauthenticated
 )
-
-type UserStore interface {
-	Create(ctx context.Context, user User) error
-	FindByEmail(ctx context.Context, email string) (User, error)
-	FindByID(ctx context.Context, userID uuid.UUID) (User, error)
-	List(ctx context.Context, limit, offset int) ([]User, int, error)
-	UpdateRole(ctx context.Context, userID uuid.UUID, role Role) error
-}
 
 type Issuer struct {
 	secret []byte
@@ -67,24 +56,6 @@ func (i *Issuer) Parse(token string) (uuid.UUID, error) {
 	return uuid.Parse(subject)
 }
 
-type Service struct {
-	users     UserStore
-	issuer    *Issuer
-	dummyHash string
-}
-
-func NewService(users UserStore, issuer *Issuer) (*Service, error) {
-	dummy, err := argon2id.CreateHash("dummy", argon2id.DefaultParams)
-	if err != nil {
-		return nil, err
-	}
-	return &Service{users: users, issuer: issuer, dummyHash: dummy}, nil
-}
-
-func normalizeEmail(email string) string {
-	return strings.ToLower(strings.TrimSpace(email))
-}
-
 func (s *Service) Register(ctx context.Context, name, email, password string) error {
 	return s.create(ctx, name, email, password, Guest)
 }
@@ -103,20 +74,18 @@ func (s *Service) Bootstrap(ctx context.Context, name, email, password string) (
 }
 
 func (s *Service) create(ctx context.Context, name, email, password string, role Role) error {
-	name, email = strings.TrimSpace(name), normalizeEmail(email)
-	address, err := mail.ParseAddress(email)
-	if name == "" || err != nil || address.Address != email || len(password) < 8 || len(password) > 128 {
-		return ErrInvalidInput
-	}
-	hash, err := argon2id.CreateHash(password, argon2id.DefaultParams)
+	user, err := newUser(name, email, password, role)
 	if err != nil {
 		return err
 	}
-	return s.users.Create(ctx, User{ID: id.New(), Name: name, Email: email, PasswordHash: hash, Role: role})
+	if user.PasswordHash, err = argon2id.CreateHash(password, argon2id.DefaultParams); err != nil {
+		return err
+	}
+	return s.users.Create(ctx, user)
 }
 
 func (s *Service) Login(ctx context.Context, email, password string) (string, error) {
-	if len(password) > 128 {
+	if len(password) > maxPassword {
 		return "", ErrInvalidCredentials
 	}
 	user, err := s.users.FindByEmail(ctx, normalizeEmail(email))

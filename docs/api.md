@@ -22,6 +22,8 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `POST /auth/register` | admin | `name`, `email`, `password` |
 | `GET /users?page=1` | admin | |
 | `PATCH /users/{id}/role` | admin | `role` |
+| `DELETE /users/{id}` | superadmin | |
+| `PUT /auth/password` | guest | `current`, `new` (8 to 128 characters). Rate limited like the login |
 
 ## Categories
 
