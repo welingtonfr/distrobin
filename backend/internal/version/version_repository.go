@@ -24,7 +24,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 
 const selectVersion = `SELECT id::text, tag, platform, filename, changelog, storage_path,
 	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, ''),
-	arch, sha256, size, signature, format FROM versions`
+	arch, sha256, size, signature, format, stable FROM versions`
 
 const visible = `package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved')`
 
@@ -77,12 +77,43 @@ func (s *PostgresStore) Update(ctx context.Context, v Version) error {
 }
 
 func (s *PostgresStore) UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE versions SET status = $3, updated_at = now() WHERE id = $1 AND status = $2 AND deleted_at IS NULL`,
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET status = $3, stable = false, updated_at = now() WHERE id = $1 AND status = $2 AND deleted_at IS NULL`,
 		versionID.String(), string(from), string(to))
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidTransition
 	}
 	return err
+}
+
+func (s *PostgresStore) Highlights(ctx context.Context, packageID uuid.UUID) ([]Version, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT DISTINCT ON (platform, arch, format)`+strings.TrimPrefix(selectVersion, "SELECT")+
+			` WHERE package_id = $1 AND status = 'approved' AND deleted_at IS NULL
+		ORDER BY platform, arch, format, stable DESC, id DESC`,
+		packageID.String())
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+func (s *PostgresStore) SetStable(ctx context.Context, v Version, stable bool) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if stable {
+			_, err := tx.Exec(ctx, `UPDATE versions SET stable = false, updated_at = now()
+				WHERE package_id = $1 AND platform = $2 AND arch = $3 AND format = $4 AND id <> $5 AND stable AND deleted_at IS NULL`,
+				v.PackageID.String(), string(v.Platform), string(v.Arch), v.Format, v.ID.String())
+			if err != nil {
+				return err
+			}
+		}
+		tag, err := tx.Exec(ctx, `UPDATE versions SET stable = $2, updated_at = now()
+			WHERE id = $1 AND (NOT $2 OR status = 'approved') AND deleted_at IS NULL`, v.ID.String(), stable)
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrNotApproved
+		}
+		return err
+	})
 }
 
 func (s *PostgresStore) MarkUploaded(ctx context.Context, v Version) error {
@@ -145,7 +176,7 @@ func scan(row pgx.CollectableRow) (Version, error) {
 	var versionID, uploadedBy, packageID string
 	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
 		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.KeyID,
-		&v.Arch, &v.SHA256, &v.Size, &v.Signature, &v.Format)
+		&v.Arch, &v.SHA256, &v.Size, &v.Signature, &v.Format, &v.Stable)
 	if err != nil {
 		return v, err
 	}

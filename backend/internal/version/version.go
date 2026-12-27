@@ -44,6 +44,7 @@ type Version struct {
 	Size        int64             `json:"size,omitempty"`
 	Signature   string            `json:"signature,omitempty"`
 	Format      string            `json:"format,omitempty"`
+	Stable      bool              `json:"stable"`
 }
 
 var transitions = map[Status][]Status{

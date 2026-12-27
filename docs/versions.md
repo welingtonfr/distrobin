@@ -43,6 +43,14 @@ uploading → waiting → approved → expired
 
 To publish a refused or expired tag again, an admin has to delete the version first.
 
+## Overview and stable versions
+
+The package page opens on **Overview**, with one card for each platform that has an approved version and the card of your system in front. It shows the stable version or, when none is marked, the latest uploaded one that is approved.
+
+Testers and admins mark an approved version with **Mark as stable**. There is one stable version for each combination of platform, architecture and file extension, so marking another one replaces it. Expiring a version removes the mark.
+
+The mark does not change which version the [update check](app-updates.md) offers.
+
 ## Download
 
 **Download** redirects to a link that is valid for 5 minutes. Guests can only download approved versions.

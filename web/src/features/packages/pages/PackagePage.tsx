@@ -6,6 +6,7 @@ import { canTest, isAdmin, useUser } from "@/features/auth/api";
 import { PublishKeys } from "@/features/publishkeys/components/PublishKeys";
 import { UpdateSettings } from "@/features/updates/components/UpdateSettings";
 import { useVersions } from "@/features/versions/api";
+import { Highlights } from "@/features/versions/components/Highlights";
 import { UploadForm } from "@/features/versions/components/UploadForm";
 import { VersionRow } from "@/features/versions/components/VersionRow";
 import { api, errorMessage } from "@/shared/api";
@@ -24,7 +25,9 @@ export function PackagePage() {
   const tab =
     isAdmin(user) && (requested === "keys" || requested === "updates")
       ? requested
-      : "versions";
+      : requested === "versions"
+        ? "versions"
+        : "main";
   const navigate = useNavigate();
   const packages = usePackages();
 
@@ -77,6 +80,7 @@ export function PackagePage() {
         onValueChange={(next) => setParams({ tab: next }, { replace: true })}
       >
         <TabsList>
+          <TabsTrigger value="main">{t("versions.main")}</TabsTrigger>
           <TabsTrigger value="versions">{t("versions.title")}</TabsTrigger>
           {isAdmin(user) && (
             <TabsTrigger value="keys">{t("publishKeys.title")}</TabsTrigger>
@@ -85,6 +89,9 @@ export function PackagePage() {
             <TabsTrigger value="updates">{t("updates.title")}</TabsTrigger>
           )}
         </TabsList>
+        <TabsContent value="main">
+          <Highlights packageId={packageId} />
+        </TabsContent>
         <TabsContent value="versions">
           {versions.isPending && (
             <p className="py-6 text-muted-foreground">{t("common.loading")}</p>

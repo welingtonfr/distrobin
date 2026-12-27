@@ -52,6 +52,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | Route | Who | Body |
 |---|---|---|
 | `GET /packages/{id}/versions` | guest | query `limit` (tags per page, default 50, max 100) and `before` (cursor: the lowest version id of the last tag returned). Returns `{ "items": [...], "next": "..." }`; pass `next` as `before` to get the following page, and it is absent on the last one. A page holds every file of its tags |
+| `GET /packages/{id}/versions/highlights` | guest | One approved file for each platform, architecture and extension: the stable one, or else the latest uploaded |
 | `GET /versions/{id}` | guest | |
 | `GET /versions/{id}/download` | guest | |
 | `POST /versions/{id}/share` | guest | Returns `{code, expiresAt}`, valid for 7 days |
@@ -60,6 +61,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `POST /versions/{id}/complete` | tester | |
 | `PUT /versions/{id}` | tester | `tag`, `changelog` |
 | `PATCH /versions/{id}/status` | tester | `status` |
+| `PUT /versions/{id}/stable` | tester | `stable` (boolean). Only approved versions can be marked |
 | `DELETE /versions/{id}` | admin | |
 
 Guests only get approved versions.
