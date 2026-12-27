@@ -36,8 +36,9 @@ sign() {
 }
 
 body=$(jq -n --arg tag "$TAG" --arg platform "$PLATFORM" --arg arch "${ARCH:-universal}" \
-  --arg filename "$(basename "$FILE")" --arg changelog "${CHANGELOG:-}" \
-  '{tag: $tag, platform: $platform, arch: $arch, filename: $filename, changelog: $changelog}')
+  --arg filename "$(basename "$FILE")" --arg changelog "${CHANGELOG:-}" --arg stable "${STABLE:-}" \
+  '{tag: $tag, platform: $platform, arch: $arch, filename: $filename, changelog: $changelog}
+    + (if $stable == "true" then {stable: true} else {} end)')
 created=$(call /publish/versions --data-binary "$body")
 id=$(jq -er .version.id <<<"$created")
 

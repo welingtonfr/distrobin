@@ -50,7 +50,11 @@ export function VersionRow({ version }: { version: Version }) {
           {t(`versions.status.${version.status}`)}
         </p>
         {version.stable && (
-          <p className="inline-block bg-primary px-2 py-0.5 text-xs text-primary-foreground uppercase">{t('versions.stable')}</p>
+          <p
+            className={`inline-block px-2 py-0.5 text-xs uppercase ${version.status === 'approved' ? 'bg-primary text-primary-foreground' : 'border text-muted-foreground'}`}
+          >
+            {t(version.status === 'approved' ? 'versions.stable' : 'versions.stableOnApproval')}
+          </p>
         )}
       </div>
       <div className="min-w-0 space-y-3">
@@ -89,7 +93,7 @@ export function VersionRow({ version }: { version: Version }) {
                   {t(`versions.action.${action}`)}
                 </Button>
               ))}
-              {version.status === 'approved' && (
+              {(version.status === 'approved' || version.stable) && (
                 <Button size="sm" variant="outline" disabled={stable.isPending} onClick={() => stable.mutate(!version.stable)}>
                   {t(version.stable ? 'versions.unmarkStable' : 'versions.markStable')}
                 </Button>

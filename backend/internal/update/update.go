@@ -29,6 +29,7 @@ type Release struct {
 	Signature   string
 	Size        int64
 	Format      string
+	Stable      bool
 }
 
 type Query struct {
@@ -108,8 +109,8 @@ func (s *Service) Check(ctx context.Context, q Query) (Result, error) {
 func newestFor(q Query, candidates []Release) (Release, bool) {
 	var best Release
 	found := false
-	for _, c := range candidates {
-		if !offerable(q, c) {
+	for _, c := range preferStable(q, candidates) {
+		if release.Compare(c.Version, q.Current) <= 0 {
 			continue
 		}
 		order := 1
@@ -123,11 +124,27 @@ func newestFor(q Query, candidates []Release) (Release, bool) {
 	return best, found
 }
 
-func offerable(q Query, c Release) bool {
+func preferStable(q Query, candidates []Release) []Release {
+	var all, stable []Release
+	for _, c := range candidates {
+		if !compatible(q, c) {
+			continue
+		}
+		all = append(all, c)
+		if c.Stable {
+			stable = append(stable, c)
+		}
+	}
+	if len(stable) > 0 {
+		return stable
+	}
+	return all
+}
+
+func compatible(q Query, c Release) bool {
 	return (q.Format == "" || c.Format == q.Format) &&
 		(c.Arch == q.Arch || c.Arch == platform.Universal) &&
 		release.ValidVersion(c.Version) &&
-		release.Compare(c.Version, q.Current) > 0 &&
 		(!release.Prerelease(c.Version) || release.Prerelease(q.Current))
 }
 

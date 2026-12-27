@@ -153,6 +153,8 @@ export const ptBR: typeof en = {
     latestApproved: 'Última aprovada',
     yourSystem: 'Seu sistema',
     noApproved: 'Nenhuma versão aprovada ainda.',
+    newer: 'Versão mais nova disponível: {{tag}}',
+    stableOnApproval: 'Estável ao aprovar',
     markStable: 'Marcar como estável',
     unmarkStable: 'Desmarcar estável',
     stableUpdated: 'Marcação de estável atualizada',

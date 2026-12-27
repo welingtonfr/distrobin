@@ -14,6 +14,8 @@ function visitorPlatform(): Platform | undefined {
   if (/linux/i.test(agent)) return 'linux'
 }
 
+const slot = (v: Version) => `${v.platform}/${v.arch}/${v.format ?? ''}`
+
 const newestFirst = (a: Version, b: Version) => Number(b.stable) - Number(a.stable) || b.id.localeCompare(a.id)
 
 function byPlatform(versions: Version[], preferred?: Platform) {
@@ -34,7 +36,7 @@ function Channel({ stable }: { stable: boolean }) {
   )
 }
 
-function Build({ version, headline }: { version: Version; headline: string }) {
+function Build({ version, headline, newer }: { version: Version; headline: string; newer?: Version }) {
   const { t, i18n } = useTranslation()
   const share = useShare(version.id)
   const details = [
@@ -60,13 +62,23 @@ function Build({ version, headline }: { version: Version; headline: string }) {
       <Button size="sm" asChild>
         <a href={`/api/versions/${version.id}/download`}>{t('versions.download')}</a>
       </Button>
+      {newer && (
+        <p className="flex w-full flex-wrap items-center gap-2 bg-muted px-3 py-2 font-mono text-xs">
+          <span className="mr-auto break-all">{t('versions.newer', { tag: newer.tag })}</span>
+          <a className="text-primary uppercase underline-offset-4 hover:underline" href={`/api/versions/${newer.id}/download`}>
+            {t('versions.download')}
+          </a>
+        </p>
+      )}
     </li>
   )
 }
 
 function PlatformCard({ platform, builds, featured }: { platform: Platform; builds: Version[]; featured: boolean }) {
   const { t } = useTranslation()
-  const [head] = builds
+  const primary = builds.filter((v) => builds.find((other) => slot(other) === slot(v)) === v)
+  const newerThan = (v: Version) => builds.find((other) => slot(other) === slot(v) && other.id > v.id)
+  const [head] = primary
 
   return (
     <article
@@ -96,8 +108,8 @@ function PlatformCard({ platform, builds, featured }: { platform: Platform; buil
         </p>
       )}
       <ul className="mt-auto space-y-3">
-        {builds.map((v) => (
-          <Build key={v.id} version={v} headline={head.tag} />
+        {primary.map((v) => (
+          <Build key={v.id} version={v} headline={head.tag} newer={newerThan(v)} />
         ))}
       </ul>
     </article>

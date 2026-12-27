@@ -151,6 +151,8 @@ export const en = {
     latestApproved: 'Latest approved',
     yourSystem: 'Your system',
     noApproved: 'No approved version yet.',
+    newer: 'Newer version available: {{tag}}',
+    stableOnApproval: 'Stable on approval',
     markStable: 'Mark as stable',
     unmarkStable: 'Unmark stable',
     stableUpdated: 'Stable mark updated',

@@ -27,7 +27,7 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 	}
 	existing.StoragePath = existing.uploadPath(id.New().String())
 	existing.Filename, existing.Changelog = cleanName(v.Filename), v.Changelog
-	existing.KeyID, existing.UploadedBy = v.KeyID, v.UploadedBy
+	existing.KeyID, existing.UploadedBy, existing.Stable = v.KeyID, v.UploadedBy, v.Stable
 	link, err = s.files.UploadURL(ctx, existing.StoragePath)
 	if err != nil {
 		return Version{}, "", err
@@ -74,12 +74,13 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 		Changelog string            `json:"changelog"`
 		Filename  string            `json:"filename"`
 		Arch      platform.Arch     `json:"arch"`
+		Stable    bool              `json:"stable"`
 	}](w, r)
 	if !ok {
 		return
 	}
 	v, link, err := c.service.Publish(r.Context(), Version{
-		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch,
+		Tag: body.Tag, Platform: body.Platform, Changelog: body.Changelog, Filename: body.Filename, Arch: body.Arch, Stable: body.Stable,
 		PackageID: t.PackageID, UploadedBy: t.CreatedBy, KeyID: t.ID.String(),
 	})
 	if err != nil {

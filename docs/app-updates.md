@@ -100,7 +100,8 @@ A version without a valid signature, such as one uploaded in the browser, only r
 
 How the version is chosen:
 
-- The highest version above `current`, compared as SemVer, so `1.10.0` is newer than `1.9.0`.
+- When a file that fits the request is marked as [stable](versions.md#overview-and-stable-versions), only stable files are offered, even if a higher version is approved. An app already past the stable version gets no update; it is never told to downgrade.
+- Otherwise, the highest version above `current`, compared as SemVer, so `1.10.0` is newer than `1.9.0`.
 - Files for the requested architecture and `universal` files count. For the same version, the exact architecture wins.
 - Without `format`, files of every extension count. Apps that ship more than one format for a platform should always send it.
 - Pre-releases are only offered to apps already running a pre-release.
