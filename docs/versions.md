@@ -45,7 +45,9 @@ To publish a refused or expired tag again, an admin has to delete the version fi
 
 ## Overview and stable versions
 
-The package page opens on **Overview**, with one card for each platform that has an approved version and the card of your system in front. It shows the stable version or, when none is marked, the latest uploaded one that is approved.
+The package page opens on **Overview**, with one card for each platform that has an approved version and the card of your system in front. It shows the stable version or, when none is marked, the latest uploaded one that is approved. Each file has its own **Download** and **Share link**. The full history is under **Versions**.
+
+![Overview of a package](images/overview.png)
 
 If a version was uploaded after the stable one and is approved, the card also offers it as a newer version.
 

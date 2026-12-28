@@ -16,12 +16,14 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 
 </div>
 
-![Versions of a package, with platform, status and SHA-256](docs/images/versions.png)
+![Overview of a package, with the stable version for each platform](docs/images/overview.png)
 
 ## Screenshots
 
-| Packages | App updates |
+| Versions and review | Sign in |
 |---|---|
+| ![Versions of a package, with platform, status and SHA-256](docs/images/versions.png) | ![Sign-in screen](docs/images/sign-in.png) |
+| **Packages** | **App updates** |
 | ![Packages grouped by category](docs/images/packages.png) | ![Update settings of a package](docs/images/updates.png) |
 | **Dark theme** | **Publish keys** |
 | ![Versions in the dark theme](docs/images/versions-dark.png) | ![Publish keys of a package](docs/images/publish-tokens.png) |
@@ -30,6 +32,7 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 
 - [Packages and categories](docs/packages-and-categories.md), each package with an optional logo
 - [Versions](docs/versions.md) with a review flow and SHA-256 of every file
+- [A download overview](docs/versions.md#overview-and-stable-versions) per platform, with a stable version you choose
 - [Direct uploads and downloads](docs/configuration.md#file-storage) to AWS S3, Cloudflare R2 or compatible storage
 - [Publishing from CI](docs/publishing.md) with per-package keys and a GitHub Action
 - [Update checks for your apps](docs/app-updates.md), with signed downloads

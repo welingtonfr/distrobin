@@ -31,7 +31,7 @@ While updates are enabled:
 
 - Version tags must follow SemVer (`1.2.0` or `v1.2.0`).
 - Publish keys do not approve on their own.
-- Anyone who knows or guesses the identifier can see the newest approved version and, if it is signed, download it. Do not enable updates for private software.
+- Anyone who knows or guesses the identifier can see the version offered to apps and, if it is signed, download it. Do not enable updates for private software.
 
 ### 3. Sign in your pipeline
 
