@@ -11,3 +11,7 @@ export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: () => api.get('settings').json<Settings>() })
 
 export const uploadBrandLogo = (file: File) => uploadImage('settings/logo', file)
+
+export const saveSettings = (data: FormData) => api.put('settings', { json: Object.fromEntries(data) })
+
+export const removeBrandLogo = () => api.delete('settings/logo')

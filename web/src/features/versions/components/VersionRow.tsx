@@ -3,10 +3,20 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { canTest, isAdmin, useUser } from '@/features/auth/api'
-import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import { formatSize, platforms, type Status, type Version } from '../api'
+import {
+  completeUpload,
+  deleteVersion,
+  downloadUrl,
+  editVersion,
+  formatSize,
+  platforms,
+  setStable,
+  setStatus,
+  type Status,
+  type Version,
+} from '../api'
 import { useShare } from '../hooks/useShare'
 import { PlatformIcon } from './PlatformIcon'
 
@@ -18,21 +28,20 @@ const statusColor: Record<Status, string> = {
   expired: 'bg-muted-foreground',
 }
 
-// espelha as transições da API (version.go)
-const actions: Partial<Record<Status, [Status, 'approve' | 'refuse' | 'expire'][]>> = {
-  waiting: [['approved', 'approve'], ['refused', 'refuse']],
-  approved: [['expired', 'expire']],
+const actions: Partial<Record<Status, 'approve' | 'refuse' | 'expire'>> = {
+  approved: 'approve',
+  refused: 'refuse',
+  expired: 'expire',
 }
 
 export function VersionRow({ version }: { version: Version }) {
   const { t, i18n } = useTranslation()
   const user = useUser()
-  const url = `versions/${version.id}`
-  const setStatus = useAction((status: Status) => api.patch(`${url}/status`, { json: { status } }), t('versions.statusUpdated'))
-  const complete = useAction(() => api.post(`${url}/complete`, { timeout: false }), t('versions.uploadConfirmed'))
-  const edit = useAction((data: FormData) => api.put(url, { json: Object.fromEntries(data) }), t('versions.saved'))
-  const remove = useAction(() => api.delete(url), t('versions.deleted'))
-  const stable = useAction((next: boolean) => api.put(`${url}/stable`, { json: { stable: next } }), t('versions.stableUpdated'))
+  const status = useAction((next: Status) => setStatus(version.id, next), t('versions.statusUpdated'))
+  const complete = useAction(() => completeUpload(version.id), t('versions.uploadConfirmed'))
+  const edit = useAction((data: FormData) => editVersion(version.id, data), t('versions.saved'))
+  const remove = useAction(() => deleteVersion(version.id), t('versions.deleted'))
+  const stable = useAction((next: boolean) => setStable(version.id, next), t('versions.stableUpdated'))
   const share = useShare(version.id)
 
   return (
@@ -73,7 +82,7 @@ export function VersionRow({ version }: { version: Version }) {
         <div className="flex flex-wrap gap-2">
           {version.status !== 'uploading' && (
             <Button size="sm" asChild>
-              <a href={`/api/${url}/download`}>{t('versions.download')}</a>
+              <a href={downloadUrl(version.id)}>{t('versions.download')}</a>
             </Button>
           )}
           {version.status !== 'uploading' && (
@@ -88,11 +97,16 @@ export function VersionRow({ version }: { version: Version }) {
                   {t('versions.confirmUpload')}
                 </Button>
               )}
-              {actions[version.status]?.map(([status, action]) => (
-                <Button key={status} size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate(status)}>
-                  {t(`versions.action.${action}`)}
-                </Button>
-              ))}
+              {version.next?.map((next) => {
+                const action = actions[next]
+                return (
+                  action && (
+                    <Button key={next} size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate(next)}>
+                      {t(`versions.action.${action}`)}
+                    </Button>
+                  )
+                )
+              })}
               {(version.status === 'approved' || version.stable) && (
                 <Button size="sm" variant="outline" disabled={stable.isPending} onClick={() => stable.mutate(!version.stable)}>
                   {t(version.stable ? 'versions.unmarkStable' : 'versions.markStable')}

@@ -14,10 +14,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { User } from '@/features/auth/api'
+import { logout, type User } from '@/features/auth/api'
 import { ChangePassword } from '@/features/users/components/ChangePassword'
 import { changeLanguage, locales, type Language } from '@/i18n'
-import { api } from '@/shared/api'
 import { useAction } from '@/shared/hooks/useAction'
 
 export function UserMenu({ user }: { user: User }) {
@@ -26,8 +25,8 @@ export function UserMenu({ user }: { user: User }) {
   const client = useQueryClient()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const dark = resolvedTheme === 'dark'
-  const logout = useAction(async () => {
-    await api.post('auth/logout')
+  const signOut = useAction(async () => {
+    await logout()
     client.clear()
   }, t('nav.signedOut'))
 
@@ -65,7 +64,7 @@ export function UserMenu({ user }: { user: User }) {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => logout.mutate(undefined)}>
+          <DropdownMenuItem onSelect={() => signOut.mutate(undefined)}>
             <LogOutIcon />
             {t('nav.signOut')}
           </DropdownMenuItem>

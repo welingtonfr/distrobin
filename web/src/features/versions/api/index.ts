@@ -22,7 +22,23 @@ export type Version = {
   packageId: string
   status: Status
   stable: boolean
+  next?: Status[]
 }
+
+export type Highlight = Pick<Version, 'id' | 'tag' | 'platform' | 'arch' | 'format' | 'size' | 'changelog' | 'stable'>
+
+export const downloadUrl = (versionId: string) => `/api/versions/${versionId}/download`
+
+export const setStatus = (versionId: string, status: Status) => api.patch(`versions/${versionId}/status`, { json: { status } })
+
+export const setStable = (versionId: string, stable: boolean) => api.put(`versions/${versionId}/stable`, { json: { stable } })
+
+export const completeUpload = (versionId: string) => api.post(`versions/${versionId}/complete`, { timeout: false })
+
+export const editVersion = (versionId: string, data: FormData) =>
+  api.put(`versions/${versionId}`, { json: Object.fromEntries(data) })
+
+export const deleteVersion = (versionId: string) => api.delete(`versions/${versionId}`)
 
 type Share = { code: string; expiresAt: string }
 
@@ -83,5 +99,5 @@ export async function uploadVersion(
     .post(`packages/${packageId}/versions`, { json: { ...input, filename: file.name } })
     .json<{ version: Version; uploadUrl: string }>()
   await putWithProgress(uploadUrl, file, onProgress)
-  await api.post(`versions/${version.id}/complete`, { timeout: false })
+  await completeUpload(version.id)
 }

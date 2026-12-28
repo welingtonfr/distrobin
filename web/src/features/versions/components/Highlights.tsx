@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/shared/api'
-import { formatSize, platforms, useHighlights, type Platform, type Version } from '../api'
+import { downloadUrl, formatSize, platforms, useHighlights, type Highlight, type Platform } from '../api'
 import { useShare } from '../hooks/useShare'
 import { PlatformIcon } from './PlatformIcon'
 
@@ -35,8 +35,6 @@ function Channel({ stable }: { stable: boolean }) {
     </span>
   )
 }
-
-export type Highlight = Pick<Version, 'id' | 'tag' | 'platform' | 'arch' | 'format' | 'size' | 'changelog' | 'stable'>
 
 type Links = { download: (id: string) => string; shareable?: boolean }
 
@@ -149,5 +147,5 @@ export function Highlights({ packageId }: { packageId: string }) {
   if (highlights.isPending) return <p className="py-6 text-muted-foreground">{t('common.loading')}</p>
   if (highlights.isError) return <p className="py-6 text-destructive">{errorMessage(highlights.error)}</p>
 
-  return <HighlightCards versions={highlights.data} download={(id) => `/api/versions/${id}/download`} shareable />
+  return <HighlightCards versions={highlights.data} download={downloadUrl} shareable />
 }

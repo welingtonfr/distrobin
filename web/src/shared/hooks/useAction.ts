@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-/** Mutação que recarrega os dados e avisa o resultado. Os erros são tratados no QueryClient. */
 export function useAction<T>(action: (input: T) => Promise<unknown>, success: string) {
   const client = useQueryClient()
   return useMutation({

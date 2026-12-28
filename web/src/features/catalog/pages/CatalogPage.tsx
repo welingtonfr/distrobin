@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/shared/api'
-import { usePublicPackages, type PublicPackage } from '../api'
-import { Logo } from '../components/Logo'
+import { PackageRow } from '@/shared/components/PackageRow'
+import { matching } from '@/shared/search'
+import { publicLogoUrl, usePublicPackages, type PublicPackage } from '../api'
 
 function byCategory(packages: PublicPackage[]) {
   const sections = new Map<string, PublicPackage[]>()
@@ -20,7 +20,7 @@ export function CatalogPage() {
   if (packages.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>
   if (packages.isError) return <p className="text-destructive">{errorMessage(packages.error)}</p>
 
-  const visible = packages.data.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
+  const visible = matching(packages.data, search)
 
   return (
     <>
@@ -39,16 +39,13 @@ export function CatalogPage() {
           </h2>
           <ul>
             {items.map((p) => (
-              <li key={p.id} className="border-b">
-                <Link to={`/embed/packages/${p.id}`} className="group flex items-center gap-4 px-2 py-3 hover:bg-muted">
-                  <Logo of={p} />
-                  <span className="mr-auto font-medium">{p.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{p.latestTag}</span>
-                  <span aria-hidden className="text-primary transition-transform group-hover:translate-x-1">
-                    →
-                  </span>
-                </Link>
-              </li>
+              <PackageRow
+                key={p.id}
+                to={`/embed/packages/${p.id}`}
+                name={p.name}
+                logo={p.hasLogo ? publicLogoUrl(p) : undefined}
+                tag={p.latestTag}
+              />
             ))}
           </ul>
         </section>

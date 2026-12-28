@@ -4,10 +4,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCategories } from '@/features/categories/api'
-import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import type { Package } from '../api'
+import { savePackage, type Package } from '../api'
 
 const noCategory = 'none'
 
@@ -15,9 +14,13 @@ export function PackageForm({ trigger, current }: { trigger: ReactNode; current?
   const { t } = useTranslation()
   const categories = useCategories()
   const save = useAction((data: FormData) => {
-    const categoryId = data.get('categoryId')
-    const json = { name: data.get('name'), description: data.get('description'), categoryId: categoryId === noCategory ? null : categoryId }
-    return current ? api.put(`packages/${current.id}`, { json }) : api.post('packages', { json })
+    const categoryId = String(data.get('categoryId'))
+    const input = {
+      name: String(data.get('name')),
+      description: String(data.get('description')),
+      categoryId: categoryId === noCategory ? null : categoryId,
+    }
+    return savePackage(input, current?.id)
   }, t('packages.saved'))
 
   return (

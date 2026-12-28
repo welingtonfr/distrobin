@@ -7,11 +7,18 @@ export type Role = 'guest' | 'tester' | 'admin' | 'superadmin'
 export type User = { id: string; name: string; email: string; role: Role }
 
 export const canTest = (user: User) => user.role !== 'guest'
-export const isAdmin = (user: User) => user.role === 'admin' || user.role === 'superadmin'
+export const isSuperadmin = (user: User) => user.role === 'superadmin'
+export const isAdmin = (user: User) => user.role === 'admin' || isSuperadmin(user)
+
+export const meKey = ['me']
+
+export const login = (data: FormData) => api.post('auth/login', { json: Object.fromEntries(data) })
+
+export const logout = () => api.post('auth/logout')
 
 export const useMe = () =>
   useQuery({
-    queryKey: ['me'],
+    queryKey: meKey,
     queryFn: async () => {
       try {
         return await api.get('auth/me').json<User>()
@@ -22,5 +29,4 @@ export const useMe = () =>
     },
   })
 
-/** Usuário logado, disponível nas páginas dentro do Layout. */
 export const useUser = () => useOutletContext<User>()

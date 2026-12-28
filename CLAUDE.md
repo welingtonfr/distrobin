@@ -27,7 +27,7 @@ There are no frontend tests. Backend tests use in-memory stores and need no data
 
 ## Backend
 
-Each domain under `internal/` is a module with the same layering: `Controller` (HTTP) → `Service` (rules) → `Store` interface → Postgres implementation, wired by `NewModule` in `module.go`. Tests replace the store with an in-memory one.
+Each domain under `internal/` is a module with the same layering: `Controller` (HTTP) → `Service` (rules) → `Store` interface → Postgres implementation, wired by `NewModule` in `module.go`. Tests replace the store with an in-memory one. A module's tables are queried only by that module; others receive its service or store as an interface (`catalog` uses the package, category and version services; `update` reads approved versions from the version store).
 
 - All routes and their role guards are declared in `cmd/api/routes.go`. Authorization that depends on the target (such as who may change whose role) lives in the service.
 - Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish keys (`internal/publishkey`), only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.
@@ -38,7 +38,7 @@ Each domain under `internal/` is a module with the same layering: `Controller` (
 
 ### Errors
 
-Client-facing errors are `failure.New("code", "english message")` values (`internal/core/failure`). Each controller's `fail` function maps them to HTTP statuses; an error missing from that map becomes a 500. The response is `{"code","message"}`.
+Client-facing errors are `failure.New("code", "english message", status)` values (`internal/core/failure`). Controllers pass any error to `failure.Write`, which answers with the error's own status and `{"code","message"}`; any other error is logged and becomes a 500.
 
 The frontend translates by `code`, so every new code needs an `errors.<code>` entry in `web/src/i18n/locales/en.ts` and `pt-BR.ts`. A test in `internal/core/failure` reads `en.ts` and fails otherwise.
 

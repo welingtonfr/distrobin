@@ -67,7 +67,6 @@ export const en = {
     email: 'Email',
     password: 'Password',
     language: 'Language',
-    genericError: 'Something went wrong. Try again.',
   },
   nav: {
     packages: 'Packages',

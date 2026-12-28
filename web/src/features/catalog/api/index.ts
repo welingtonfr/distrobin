@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Highlight } from '@/features/versions/components/Highlights'
+import type { Highlight } from '@/features/versions/api'
 import { api } from '@/shared/api'
 import { embedToken } from '@/shared/embed'
 

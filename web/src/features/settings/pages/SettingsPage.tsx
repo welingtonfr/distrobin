@@ -1,21 +1,16 @@
 import { useTranslation } from 'react-i18next'
-import { Navigate } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { useUser } from '@/features/auth/api'
-import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import { uploadBrandLogo, useSettings } from '../api'
+import { removeBrandLogo, saveSettings, uploadBrandLogo, useSettings } from '../api'
 
 export function SettingsPage() {
   const { t } = useTranslation()
-  const user = useUser()
   const settings = useSettings()
-  const save = useAction((data: FormData) => api.put('settings', { json: Object.fromEntries(data) }), t('settings.saved'))
+  const save = useAction(saveSettings, t('settings.saved'))
   const upload = useAction((data: FormData) => uploadBrandLogo(data.get('logo') as File), t('logo.updated'))
-  const remove = useAction(() => api.delete('settings/logo'), t('settings.logoRemoved'))
+  const remove = useAction(removeBrandLogo, t('settings.logoRemoved'))
 
-  if (user.role !== 'superadmin') return <Navigate to="/" replace />
   if (!settings.data) return <p className="text-muted-foreground">{settings.isError ? t('settings.loadFailed') : t('common.loading')}</p>
 
   const submit = (action: (data: FormData) => void) => (event: React.FormEvent<HTMLFormElement>) => {

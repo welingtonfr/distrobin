@@ -26,7 +26,6 @@ type FormDialogProps = {
   children?: ReactNode
 }
 
-/** Dialog com formulário: fecha só se a ação der certo. Sem campos, vira confirmação. */
 export function FormDialog({ title, trigger, open: controlledOpen, onOpenChange, submitLabel, pending, onSubmit, children }: FormDialogProps) {
   const { t } = useTranslation()
   const [ownOpen, setOwnOpen] = useState(false)

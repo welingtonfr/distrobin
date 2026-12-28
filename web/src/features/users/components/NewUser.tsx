@@ -1,15 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
+import { registerUser } from '../api'
 
 export function NewUser() {
   const { t } = useTranslation()
-  const create = useAction(
-    (data: FormData) => api.post('auth/register', { json: Object.fromEntries(data) }),
-    t('users.registered'),
-  )
+  const create = useAction(registerUser, t('users.registered'))
   return (
     <FormDialog
       title={t('users.new')}

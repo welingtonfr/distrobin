@@ -1,29 +1,29 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { api, errorMessage } from '@/shared/api'
+import { errorMessage } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import type { PublishKey } from '../api'
+import { createPublishKey, revokePublishKey, usePublishKeys } from '../api'
 
 export function PublishKeys({ packageId }: { packageId: string }) {
   const { t, i18n } = useTranslation()
   const date = (value: string) => new Date(value).toLocaleDateString(i18n.language)
   const [secret, setSecret] = useState('')
   const [neverExpires, setNeverExpires] = useState(false)
-  const keys = useQuery({
-    queryKey: ['publishKeys', packageId],
-    queryFn: () => api.get(`packages/${packageId}/keys`).json<PublishKey[]>(),
-  })
+  const keys = usePublishKeys(packageId)
   const create = useAction(async (data: FormData) => {
-    const json = { name: data.get('name'), days: Number(data.get('days')), neverExpires: data.has('neverExpires'), autoApprove: data.has('autoApprove') }
-    const created = await api.post(`packages/${packageId}/keys`, { json }).json<{ secret: string }>()
+    const created = await createPublishKey(packageId, {
+      name: String(data.get('name')),
+      days: Number(data.get('days')),
+      neverExpires: data.has('neverExpires'),
+      autoApprove: data.has('autoApprove'),
+    })
     setSecret(created.secret)
     setNeverExpires(false)
   }, t('publishKeys.created'))
-  const revoke = useAction((keyId: string) => api.delete(`keys/${keyId}`), t('publishKeys.revoked'))
+  const revoke = useAction(revokePublishKey, t('publishKeys.revoked'))
 
   return (
     <section aria-label={t('publishKeys.title')}>

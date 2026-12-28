@@ -69,7 +69,6 @@ export const ptBR: typeof en = {
     email: 'E-mail',
     password: 'Senha',
     language: 'Idioma',
-    genericError: 'Algo deu errado. Tente de novo.',
   },
   nav: {
     packages: 'Pacotes',
