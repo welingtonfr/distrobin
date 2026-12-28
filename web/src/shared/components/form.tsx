@@ -26,6 +26,8 @@ type FormDialogProps = {
   children?: ReactNode
 }
 
+const keepOpen = () => {}
+
 export function FormDialog({ title, trigger, open: controlledOpen, onOpenChange, submitLabel, pending, onSubmit, children }: FormDialogProps) {
   const { t } = useTranslation()
   const [ownOpen, setOwnOpen] = useState(false)
@@ -45,7 +47,7 @@ export function FormDialog({ title, trigger, open: controlledOpen, onOpenChange,
             event.preventDefault()
             onSubmit(new FormData(event.currentTarget)).then(
               () => setOpen(false),
-              () => {}, // o erro já virou toast; o dialog fica aberto
+              keepOpen,
             )
           }}
         >

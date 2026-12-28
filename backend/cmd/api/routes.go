@@ -52,7 +52,6 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, files *storage.S3, c
 	superadmin := func(h http.HandlerFunc) http.HandlerFunc {
 		return authModule.Middleware.Require(h, auth.Superadmin)
 	}
-	// leitura pública: a tela de login precisa da marca
 	mux.HandleFunc("GET /settings", brand.Get)
 	mux.HandleFunc("GET /settings/logo", brand.Logo)
 	mux.HandleFunc("DELETE /users/{id}", superadmin(authModule.Controller.DeleteUser))

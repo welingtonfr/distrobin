@@ -1,4 +1,3 @@
--- uma única linha; vazio significa "usar o padrão do front"
 CREATE TABLE settings (
     id         boolean PRIMARY KEY DEFAULT true CHECK (id),
     name       text NOT NULL DEFAULT '',
