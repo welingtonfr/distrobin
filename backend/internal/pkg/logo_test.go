@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 	"uuid"
+
+	"github.com/welingtonfr/distrobin/internal/core/logo"
 )
 
 type logoStore struct {
@@ -18,7 +20,7 @@ func (s *logoStore) SetLogo(_ context.Context, _ uuid.UUID, key string) error {
 }
 
 type logoFiles struct {
-	Files
+	logo.Files
 	data []byte
 }
 
@@ -35,8 +37,8 @@ func TestCompleteLogo(t *testing.T) {
 		want error
 	}{
 		"png":    {png, nil},
-		"svg":    {[]byte(`<svg onload="x()"/>`), ErrInvalidLogo},
-		"grande": {append(png, make([]byte, maxLogo)...), ErrInvalidLogo},
+		"svg":    {[]byte(`<svg onload="x()"/>`), logo.ErrInvalid},
+		"grande": {append(png, make([]byte, logo.MaxSize)...), logo.ErrInvalid},
 	} {
 		store := &logoStore{}
 		_, err := NewService(store, &logoFiles{data: c.data}).CompleteLogo(context.Background(), uuid.NewV7())

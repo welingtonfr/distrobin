@@ -2,35 +2,24 @@ package update
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
+	"github.com/welingtonfr/distrobin/internal/version"
 )
 
 var (
-	ErrUnavailable  = failure.New("updates_unavailable", "updates are not available for this package")
-	ErrInvalidQuery = failure.New("invalid_update_query", "provide a valid platform, arch and current semantic version")
-	ErrInvalidKey   = failure.New("invalid_public_key", "the public key must be an Ed25519 key in PEM format")
+	ErrUnavailable  = failure.New("updates_unavailable", "updates are not available for this package", http.StatusNotFound)
+	ErrInvalidQuery = failure.New("invalid_update_query", "provide a valid platform, arch and current semantic version", http.StatusBadRequest)
+	ErrInvalidKey   = failure.New("invalid_public_key", "the public key must be an Ed25519 key in PEM format", http.StatusBadRequest)
 
-	ErrInvalidIdentifier = failure.New("invalid_identifier", "the identifier must look like com.company.app")
-	ErrIdentifierTaken   = failure.New("identifier_taken", "another package already uses this identifier")
+	ErrInvalidIdentifier = failure.New("invalid_identifier", "the identifier must look like com.company.app", http.StatusBadRequest)
+	ErrIdentifierTaken   = failure.New("identifier_taken", "another package already uses this identifier", http.StatusConflict)
 )
-
-type Release struct {
-	Version     string
-	Arch        platform.Arch
-	Changelog   string
-	Filename    string
-	StoragePath string
-	SHA256      string
-	Signature   string
-	Size        int64
-	Format      string
-	Stable      bool
-}
 
 type Query struct {
 	Identifier string
@@ -53,10 +42,18 @@ type Result struct {
 	URL       string        `json:"url,omitempty"`
 }
 
-type Store interface {
+type Policies interface {
 	Find(ctx context.Context, identifier string) (uuid.UUID, release.Policy, error)
 	SavePolicy(ctx context.Context, packageID uuid.UUID, policy release.Policy) error
-	Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Release, error)
+}
+
+type Releases interface {
+	Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]version.Version, error)
+}
+
+type Store interface {
+	Policies
+	Releases
 }
 
 type Files interface {
@@ -103,19 +100,19 @@ func (s *Service) Check(ctx context.Context, q Query) (Result, error) {
 	if !found {
 		return Result{}, nil
 	}
-	return s.describe(ctx, q, policy, newest)
+	return s.describe(ctx, policy, newest)
 }
 
-func newestFor(q Query, candidates []Release) (Release, bool) {
-	var best Release
+func newestFor(q Query, candidates []version.Version) (version.Version, bool) {
+	var best version.Version
 	found := false
 	for _, c := range preferStable(q, candidates) {
-		if release.Compare(c.Version, q.Current) <= 0 {
+		if release.Compare(c.Tag, q.Current) <= 0 {
 			continue
 		}
 		order := 1
 		if found {
-			order = release.Compare(c.Version, best.Version)
+			order = release.Compare(c.Tag, best.Tag)
 		}
 		if order > 0 || (order == 0 && c.Arch == q.Arch) {
 			best, found = c, true
@@ -124,8 +121,8 @@ func newestFor(q Query, candidates []Release) (Release, bool) {
 	return best, found
 }
 
-func preferStable(q Query, candidates []Release) []Release {
-	var all, stable []Release
+func preferStable(q Query, candidates []version.Version) []version.Version {
+	var all, stable []version.Version
 	for _, c := range candidates {
 		if !compatible(q, c) {
 			continue
@@ -141,19 +138,16 @@ func preferStable(q Query, candidates []Release) []Release {
 	return all
 }
 
-func compatible(q Query, c Release) bool {
+func compatible(q Query, c version.Version) bool {
 	return (q.Format == "" || c.Format == q.Format) &&
 		(c.Arch == q.Arch || c.Arch == platform.Universal) &&
-		release.ValidVersion(c.Version) &&
-		(!release.Prerelease(c.Version) || release.Prerelease(q.Current))
+		release.ValidVersion(c.Tag) &&
+		(!release.Prerelease(c.Tag) || release.Prerelease(q.Current))
 }
 
-func (s *Service) describe(ctx context.Context, q Query, policy release.Policy, r Release) (Result, error) {
-	result := Result{Update: true, Version: r.Version, Changelog: r.Changelog}
-	artifact := release.Artifact{
-		Identifier: policy.Identifier, Version: r.Version, Platform: string(q.Platform), Arch: string(r.Arch), SHA256: r.SHA256,
-	}
-	if !release.Verify(policy.PublicKey, artifact, r.Signature) {
+func (s *Service) describe(ctx context.Context, policy release.Policy, r version.Version) (Result, error) {
+	result := Result{Update: true, Version: r.Tag, Changelog: r.Changelog}
+	if !release.Verify(policy.PublicKey, r.Artifact(policy.Identifier), r.Signature) {
 		return result, nil
 	}
 	link, err := s.files.DownloadURL(ctx, r.StoragePath, r.Filename)

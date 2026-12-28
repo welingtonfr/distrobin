@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet } from 'react-router'
-import { isAdmin, useMe } from '@/features/auth/api'
+import { useMe } from '@/features/auth/api'
 import { Brand } from '@/features/settings/components/Brand'
+import { sections } from './sections'
 import { UserMenu } from './UserMenu'
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
@@ -14,6 +15,7 @@ export function Layout() {
   if (me.isPending) return <p className="p-8 text-muted-foreground">{t('common.loading')}</p>
   if (me.isError) return <p className="p-8">{t('nav.apiUnreachable')}</p>
   if (!me.data) return <Navigate to="/login" replace />
+  const user = me.data
 
   return (
     <>
@@ -24,9 +26,11 @@ export function Layout() {
           </Link>
           <nav className="flex items-stretch gap-4 text-sm">
             <NavLink to="/" end className={navLink}>{t('nav.packages')}</NavLink>
-            {isAdmin(me.data) && <NavLink to="/categories" className={navLink}>{t('nav.categories')}</NavLink>}
-            {isAdmin(me.data) && <NavLink to="/users" className={navLink}>{t('nav.users')}</NavLink>}
-            {me.data.role === 'superadmin' && <NavLink to="/settings" className={navLink}>{t('nav.settings')}</NavLink>}
+            {sections
+              .filter(({ allowed }) => allowed(user))
+              .map(({ path, label }) => (
+                <NavLink key={path} to={`/${path}`} className={navLink}>{t(label)}</NavLink>
+              ))}
           </nav>
           <div className="ml-auto flex min-w-0 items-center py-2 text-sm">
             <UserMenu user={me.data} />

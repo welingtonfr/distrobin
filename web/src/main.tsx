@@ -6,15 +6,15 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
+import { meKey } from '@/features/auth/api'
 import { errorMessage } from '@/shared/api'
 import { embedTheme } from '@/shared/embed'
 import App from './app/App'
 import './i18n'
 import './index.css'
 
-// sessão expirada em qualquer chamada volta para o login
 function onError(error: Error) {
-  if (isHTTPError(error) && error.response.status === 401) client.setQueryData(['me'], null)
+  if (isHTTPError(error) && error.response.status === 401) client.setQueryData(meKey, null)
 }
 
 const client: QueryClient = new QueryClient({

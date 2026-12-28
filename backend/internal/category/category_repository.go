@@ -20,7 +20,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (p *PostgresStore) List(ctx context.Context) ([]Category, error) {
-	rows, err := p.pool.Query(ctx, `SELECT id::text, name, created_at, updated_at, sort_order FROM categories WHERE deleted_at IS NULL ORDER BY sort_order, name`)
+	rows, err := p.pool.Query(ctx, `SELECT id, name, created_at, updated_at, sort_order FROM categories WHERE deleted_at IS NULL ORDER BY sort_order, name`)
 	if err != nil {
 		return nil, err
 	}
@@ -28,7 +28,7 @@ func (p *PostgresStore) List(ctx context.Context) ([]Category, error) {
 }
 
 func (p *PostgresStore) Find(ctx context.Context, categoryID uuid.UUID) (Category, error) {
-	rows, err := p.pool.Query(ctx, `SELECT id::text, name, created_at, updated_at, sort_order FROM categories WHERE id = $1 AND deleted_at IS NULL`, categoryID.String())
+	rows, err := p.pool.Query(ctx, `SELECT id, name, created_at, updated_at, sort_order FROM categories WHERE id = $1 AND deleted_at IS NULL`, categoryID)
 	if err != nil {
 		return Category{}, err
 	}
@@ -40,12 +40,12 @@ func (p *PostgresStore) Find(ctx context.Context, categoryID uuid.UUID) (Categor
 }
 
 func (p *PostgresStore) Create(ctx context.Context, c Category) error {
-	_, err := p.pool.Exec(ctx, `INSERT INTO categories (id, name, sort_order) VALUES ($1, $2, $3)`, c.ID.String(), c.Name, c.Order)
+	_, err := p.pool.Exec(ctx, `INSERT INTO categories (id, name, sort_order) VALUES ($1, $2, $3)`, c.ID, c.Name, c.Order)
 	return translate(err)
 }
 
 func (p *PostgresStore) Update(ctx context.Context, c Category) error {
-	tag, err := p.pool.Exec(ctx, `UPDATE categories SET name = $2, sort_order = $3, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, c.ID.String(), c.Name, c.Order)
+	tag, err := p.pool.Exec(ctx, `UPDATE categories SET name = $2, sort_order = $3, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, c.ID, c.Name, c.Order)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -53,24 +53,12 @@ func (p *PostgresStore) Update(ctx context.Context, c Category) error {
 }
 
 func (p *PostgresStore) Delete(ctx context.Context, categoryID uuid.UUID) error {
-	err := db.SoftDeleteParent(ctx, p.pool, "categories", "packages", "category_id", categoryID.String())
-	switch {
-	case errors.Is(err, db.ErrNotFound):
-		return ErrNotFound
-	case errors.Is(err, db.ErrInUse):
-		return ErrInUse
-	}
-	return err
+	return db.SoftDeleteParent(ctx, p.pool, "categories", "packages", "category_id", categoryID, ErrNotFound, ErrInUse)
 }
 
 func scan(row pgx.CollectableRow) (Category, error) {
 	var c Category
-	var categoryID string
-	if err := row.Scan(&categoryID, &c.Name, &c.CreatedAt, &c.UpdatedAt, &c.Order); err != nil {
-		return c, err
-	}
-	var err error
-	c.ID, err = uuid.Parse(categoryID)
+	err := row.Scan(&c.ID, &c.Name, &c.CreatedAt, &c.UpdatedAt, &c.Order)
 	return c, err
 }
 

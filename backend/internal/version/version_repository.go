@@ -3,7 +3,6 @@ package version
 import (
 	"context"
 	"errors"
-	"strings"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -22,21 +21,20 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-const selectVersion = `SELECT id::text, tag, platform, filename, changelog, storage_path,
-	uploaded_by::text, package_id::text, status, created_at, updated_at, COALESCE(token_id::text, ''),
+const selectVersion = `SELECT id, tag, platform, filename, changelog, storage_path,
+	uploaded_by, package_id, status, created_at, updated_at, COALESCE(token_id::text, ''),
 	arch, sha256, size, signature, format, stable FROM versions`
 
 const visible = `package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved')`
 
 func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error) {
-	// ids são UUIDv7, então ordenar por id é ordenar por data
 	rows, err := s.pool.Query(ctx,
 		selectVersion+` WHERE `+visible+` AND tag IN (
 			SELECT tag FROM versions WHERE `+visible+` GROUP BY tag
 			HAVING $3 = '' OR min(id::text) < $3
 			ORDER BY min(id::text) DESC LIMIT $4)
 		ORDER BY min(id::text) OVER (PARTITION BY tag) DESC, id DESC`,
-		packageID.String(), onlyApproved, before, limit)
+		packageID, onlyApproved, before, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +42,7 @@ func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyAppro
 }
 
 func (s *PostgresStore) Find(ctx context.Context, versionID uuid.UUID) (Version, error) {
-	rows, err := s.pool.Query(ctx, selectVersion+` WHERE id = $1 AND deleted_at IS NULL`, versionID.String())
+	rows, err := s.pool.Query(ctx, selectVersion+` WHERE id = $1 AND deleted_at IS NULL`, versionID)
 	if err != nil {
 		return Version{}, err
 	}
@@ -59,17 +57,17 @@ func (s *PostgresStore) Create(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `WITH p AS (SELECT id FROM packages WHERE id = $8 AND deleted_at IS NULL FOR SHARE)
 		INSERT INTO versions (id, tag, platform, filename, changelog, storage_path, uploaded_by, package_id, status, token_id, arch, format, stable)
 		SELECT $1::uuid, $2, $3, $4, $5, $6, $7::uuid, id, $9, NULLIF($10, '')::uuid, $11, $12, $13 FROM p`,
-		v.ID.String(), v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
-		v.UploadedBy.String(), v.PackageID.String(), string(v.Status), v.KeyID, string(v.Arch), v.Format, v.Stable)
+		v.ID, v.Tag, string(v.Platform), v.Filename, v.Changelog, v.StoragePath,
+		v.UploadedBy, v.PackageID, string(v.Status), v.KeyID, string(v.Arch), v.Format, v.Stable)
 	if err == nil && tag.RowsAffected() == 0 {
-		return ErrInvalidPackage
+		return release.ErrUnknownPackage
 	}
 	return translate(err)
 }
 
 func (s *PostgresStore) Update(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE versions SET tag = $2, changelog = $3, stable = stable AND tag = $2, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
-		v.ID.String(), v.Tag, v.Changelog)
+		v.ID, v.Tag, v.Changelog)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -85,13 +83,13 @@ func (s *PostgresStore) UpdateStatus(ctx context.Context, versionID uuid.UUID, f
 			_, err := tx.Exec(ctx, `UPDATE versions o SET stable = false, updated_at = now() FROM versions v
 				WHERE v.id = $1 AND (v.stable OR `+taggedStable+`)
 				AND o.id <> v.id AND o.package_id = v.package_id AND o.platform = v.platform AND o.arch = v.arch AND o.format = v.format
-				AND o.stable AND o.status = 'approved' AND o.deleted_at IS NULL`, versionID.String())
+				AND o.stable AND o.status = 'approved' AND o.deleted_at IS NULL`, versionID)
 			if err != nil {
 				return err
 			}
 		}
 		tag, err := tx.Exec(ctx, `UPDATE versions v SET status = $3, stable = $3 = 'approved' AND (v.stable OR `+taggedStable+`), updated_at = now()
-			WHERE v.id = $1 AND v.status = $2 AND v.deleted_at IS NULL`, versionID.String(), string(from), string(to))
+			WHERE v.id = $1 AND v.status = $2 AND v.deleted_at IS NULL`, versionID, string(from), string(to))
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrInvalidTransition
 		}
@@ -107,7 +105,7 @@ func (s *PostgresStore) Highlights(ctx context.Context, packageID uuid.UUID) ([]
 		selectVersion+` WHERE id IN (
 			(`+slot+approved+`stable DESC, id DESC) UNION (`+slot+approved+`id DESC))
 		ORDER BY platform, arch, format, stable DESC, id DESC`,
-		packageID.String())
+		packageID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,20 +116,20 @@ func (s *PostgresStore) SetStable(ctx context.Context, v Version, stable bool) e
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if !stable {
 			_, err := tx.Exec(ctx, `UPDATE versions SET stable = false, updated_at = now()
-				WHERE package_id = $1 AND tag = $2 AND stable AND deleted_at IS NULL`, v.PackageID.String(), v.Tag)
+				WHERE package_id = $1 AND tag = $2 AND stable AND deleted_at IS NULL`, v.PackageID, v.Tag)
 			return err
 		}
 		_, err := tx.Exec(ctx, `UPDATE versions SET stable = false, updated_at = now()
 			WHERE package_id = $1 AND tag <> $2 AND stable AND status = 'approved' AND deleted_at IS NULL
 			AND (platform, arch, format) IN (SELECT platform, arch, format FROM versions
 				WHERE package_id = $1 AND tag = $2 AND status = 'approved' AND deleted_at IS NULL)`,
-			v.PackageID.String(), v.Tag)
+			v.PackageID, v.Tag)
 		if err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE versions SET stable = true, updated_at = now()
 			WHERE package_id = $1 AND tag = $2 AND status IN ('uploading', 'waiting', 'approved') AND deleted_at IS NULL`,
-			v.PackageID.String(), v.Tag)
+			v.PackageID, v.Tag)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotApproved
 		}
@@ -143,7 +141,7 @@ func (s *PostgresStore) MarkUploaded(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx,
 		`UPDATE versions SET status = 'waiting', storage_path = $2, sha256 = $3, size = $4, signature = $5, updated_at = now()
 		WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
-		v.ID.String(), v.StoragePath, v.SHA256, v.Size, v.Signature)
+		v.ID, v.StoragePath, v.SHA256, v.Size, v.Signature)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidTransition
 	}
@@ -151,28 +149,27 @@ func (s *PostgresStore) MarkUploaded(ctx context.Context, v Version) error {
 }
 
 func (s *PostgresStore) Delete(ctx context.Context, versionID uuid.UUID) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE versions SET deleted_at = now(), updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, versionID.String())
+	tag, err := s.pool.Exec(ctx, `UPDATE versions SET deleted_at = now(), updated_at = now() WHERE id = $1 AND deleted_at IS NULL`, versionID)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
 	return err
 }
 
-func (s *PostgresStore) UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error) {
-	var policy release.Policy
-	err := s.pool.QueryRow(ctx,
-		`SELECT updates_enabled, public_key, identifier FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID.String()).
-		Scan(&policy.Enabled, &policy.PublicKey, &policy.Identifier)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return policy, ErrInvalidPackage
+func (s *PostgresStore) Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Version, error) {
+	rows, err := s.pool.Query(ctx,
+		selectVersion+` WHERE package_id = $1 AND platform = $2 AND status = 'approved' AND deleted_at IS NULL ORDER BY id DESC`,
+		packageID, string(p))
+	if err != nil {
+		return nil, err
 	}
-	return policy, err
+	return pgx.CollectRows(rows, scan)
 }
 
 func (s *PostgresStore) FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, format, tag string) (Version, error) {
 	rows, err := s.pool.Query(ctx,
 		selectVersion+` WHERE package_id = $1 AND platform = $2 AND arch = $3 AND format = $4 AND tag = $5 AND deleted_at IS NULL`,
-		packageID.String(), string(p), string(a), format, strings.TrimSpace(tag))
+		packageID, string(p), string(a), format, tag)
 	if err != nil {
 		return Version{}, err
 	}
@@ -187,7 +184,7 @@ func (s *PostgresStore) Resume(ctx context.Context, v Version) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE versions SET storage_path = $2, filename = $3, changelog = $4,
 		token_id = $5::uuid, uploaded_by = $6::uuid, stable = $7, updated_at = now()
 		WHERE id = $1 AND status = 'uploading' AND deleted_at IS NULL`,
-		v.ID.String(), v.StoragePath, v.Filename, v.Changelog, v.KeyID, v.UploadedBy.String(), v.Stable)
+		v.ID, v.StoragePath, v.Filename, v.Changelog, v.KeyID, v.UploadedBy, v.Stable)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrInvalidTransition
 	}
@@ -196,20 +193,10 @@ func (s *PostgresStore) Resume(ctx context.Context, v Version) error {
 
 func scan(row pgx.CollectableRow) (Version, error) {
 	var v Version
-	var versionID, uploadedBy, packageID string
-	err := row.Scan(&versionID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
-		&uploadedBy, &packageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.KeyID,
+	err := row.Scan(&v.ID, &v.Tag, &v.Platform, &v.Filename, &v.Changelog, &v.StoragePath,
+		&v.UploadedBy, &v.PackageID, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.KeyID,
 		&v.Arch, &v.SHA256, &v.Size, &v.Signature, &v.Format, &v.Stable)
-	if err != nil {
-		return v, err
-	}
-	if v.ID, err = uuid.Parse(versionID); err != nil {
-		return v, err
-	}
-	if v.UploadedBy, err = uuid.Parse(uploadedBy); err != nil {
-		return v, err
-	}
-	v.PackageID, err = uuid.Parse(packageID)
+	v.Next = transitions[v.Status]
 	return v, err
 }
 
@@ -218,7 +205,7 @@ func translate(err error) error {
 	case db.Is(err, db.UniqueViolation):
 		return ErrTagTaken
 	case db.Is(err, db.ForeignKeyViolation):
-		return ErrInvalidPackage
+		return release.ErrUnknownPackage
 	}
 	return err
 }

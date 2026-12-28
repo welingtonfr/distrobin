@@ -8,6 +8,7 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
+	"github.com/welingtonfr/distrobin/internal/version"
 )
 
 type countingStore struct {
@@ -20,7 +21,7 @@ func (c *countingStore) Find(context.Context, string) (uuid.UUID, release.Policy
 	return uuid.UUID{}, release.Policy{}, ErrUnavailable
 }
 
-func (c *countingStore) Approved(context.Context, uuid.UUID, platform.Platform) ([]Release, error) {
+func (c *countingStore) Approved(context.Context, uuid.UUID, platform.Platform) ([]version.Version, error) {
 	c.lists++
 	return nil, nil
 }

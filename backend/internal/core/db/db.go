@@ -1,4 +1,3 @@
-// Package db interpreta erros do Postgres.
 package db
 
 import (

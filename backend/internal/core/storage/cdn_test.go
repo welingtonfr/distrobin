@@ -46,8 +46,13 @@ func TestCDNFromEnv(t *testing.T) {
 	}
 	for _, pkcs8 := range []bool{false, true} {
 		full := map[string]string{"CDN_URL": "https://cdn.example.com/", "CDN_KEY_ID": "K1", "CDN_PRIVATE_KEY": encodeKey(t, key, pkcs8)}
-		if c, err := cdnFromEnv(env(full)); err != nil || c.base != "https://cdn.example.com" {
+		c, err := cdnFromEnv(env(full))
+		if err != nil {
 			t.Fatalf("pkcs8=%v: %v", pkcs8, err)
+		}
+		link, err := c.sign("a", time.Minute)
+		if err != nil || !strings.HasPrefix(link, "https://cdn.example.com/a?") {
+			t.Fatalf("pkcs8=%v: %q %v", pkcs8, link, err)
 		}
 	}
 }

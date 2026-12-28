@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"log"
@@ -22,14 +21,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	url := os.Getenv("DATABASE_URL")
-	if url == "" {
-		log.Fatal("DATABASE_URL não definida")
-	}
-
-	issuer, err := auth.NewIssuer(os.Getenv("JWT_SECRET"), 8*time.Hour)
+	cfg, err := loadConfig(os.Getenv)
 	if err != nil {
-		log.Fatalf("JWT_SECRET: %v", err)
+		log.Fatal(err)
 	}
 
 	files, err := storage.FromEnv(os.Getenv)
@@ -37,7 +31,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := pgxpool.New(ctx, cfg.databaseURL)
 	if err != nil {
 		log.Fatalf("configurar banco: %v", err)
 	}
@@ -54,22 +48,17 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	if err := registerRoutes(mux, pool, issuer, files); err != nil {
+	if err := registerRoutes(mux, pool, files, cfg); err != nil {
 		log.Fatalf("rotas: %v", err)
 	}
 
 	var handler http.Handler = mux
-	if dir := os.Getenv("STATIC_DIR"); dir != "" {
-		embedders, err := embedOrigins(os.Getenv("EMBED_ORIGINS"))
-		if err != nil {
-			log.Fatalf("EMBED_ORIGINS: %v", err)
-		}
-		handler = withWeb(mux, dir, embedders)
+	if cfg.staticDir != "" {
+		handler = withWeb(mux, cfg.staticDir, cfg.embedders)
 	}
 
-	port := cmp.Or(os.Getenv("PORT"), "8080")
 	server := &http.Server{
-		Addr:              ":" + port,
+		Addr:              ":" + cfg.port,
 		Handler:           http.NewCrossOriginProtection().Handler(handler),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -84,11 +73,10 @@ func main() {
 		}
 	}()
 
-	log.Print("backend ouvindo em :" + port)
+	log.Print("backend ouvindo em :" + cfg.port)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("servidor: %v", err)
 	}
-	// espera as requisições em andamento antes de fechar o pool
 	<-done
 }
 
@@ -102,10 +90,7 @@ func createFirstAdmin(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	created, err := service.Bootstrap(ctx, os.Getenv("ADMIN_NAME"), email, os.Getenv("ADMIN_PASSWORD"))
-	if errors.Is(err, auth.ErrEmailTaken) {
-		return nil
-	}
-	if created && err == nil {
+	if created {
 		log.Print("superadmin criado")
 	}
 	return err

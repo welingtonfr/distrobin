@@ -9,12 +9,13 @@ import { useVersions } from "@/features/versions/api";
 import { Highlights } from "@/features/versions/components/Highlights";
 import { UploadForm } from "@/features/versions/components/UploadForm";
 import { VersionRow } from "@/features/versions/components/VersionRow";
-import { api, errorMessage } from "@/shared/api";
+import { errorMessage } from "@/shared/api";
+import { Logo } from "@/shared/components/Logo";
 import { FormDialog } from "@/shared/components/form";
 import { useAction } from "@/shared/hooks/useAction";
-import { usePackages } from "../api";
+import { deletePackage, logoUrl, usePackages } from "../api";
 import { PackageForm } from "../components/PackageForm";
-import { LogoForm, PackageLogo } from "../components/PackageLogo";
+import { LogoForm } from "../components/PackageLogo";
 
 export function PackagePage() {
   const { t } = useTranslation();
@@ -34,7 +35,7 @@ export function PackagePage() {
   const versions = useVersions(packageId);
 
   const remove = useAction(async () => {
-    await api.delete(`packages/${packageId}`);
+    await deletePackage(packageId);
     navigate("/");
   }, t("packages.deleted"));
 
@@ -48,7 +49,7 @@ export function PackagePage() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <PackageLogo of={current} />
+        {current.hasLogo && <Logo src={logoUrl(current)} name={current.name} />}
         <h1 className="mr-auto text-3xl font-semibold tracking-tight">
           {current.name}
         </h1>

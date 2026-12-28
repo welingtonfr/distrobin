@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/http"
 	"strings"
 	"uuid"
 
@@ -15,17 +16,16 @@ import (
 )
 
 var (
-	ErrInvalidInput      = failure.New("invalid_version", "provide a tag (up to 50 characters), a valid platform, a file name and a changelog of up to 10000 characters")
-	ErrInvalidPackage    = failure.New("unknown_package", "package does not exist")
-	ErrTagTaken          = failure.New("tag_taken", "this tag already exists for the package on this platform and architecture")
-	ErrNotFound          = failure.New("version_not_found", "version not found")
-	ErrNoFile            = failure.New("file_missing", "upload the file before confirming")
-	ErrTooLarge          = failure.New("file_too_large", "file too large")
-	ErrInvalidTransition = failure.New("invalid_transition", "status change not allowed")
-	ErrNotSemver         = failure.New("not_semver", "packages with updates enabled need a semantic version tag, such as 1.2.0")
-	ErrInvalidSignature  = failure.New("invalid_signature", "the signature does not match the file and the package public key")
-	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
-	ErrNotApproved       = failure.New("not_approved", "only an approved version can be marked as stable")
+	ErrInvalidInput      = failure.New("invalid_version", "provide a tag (up to 50 characters), a valid platform, a file name and a changelog of up to 10000 characters", http.StatusBadRequest)
+	ErrTagTaken          = failure.New("tag_taken", "this tag already exists for the package on this platform and architecture", http.StatusConflict)
+	ErrNotFound          = failure.New("version_not_found", "version not found", http.StatusNotFound)
+	ErrNoFile            = failure.New("file_missing", "upload the file before confirming", http.StatusConflict)
+	ErrTooLarge          = failure.New("file_too_large", "file too large", http.StatusRequestEntityTooLarge)
+	ErrInvalidTransition = failure.New("invalid_transition", "status change not allowed", http.StatusConflict)
+	ErrNotSemver         = failure.New("not_semver", "packages with updates enabled need a semantic version tag, such as 1.2.0", http.StatusBadRequest)
+	ErrInvalidSignature  = failure.New("invalid_signature", "the signature does not match the file and the package public key", http.StatusBadRequest)
+	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change", http.StatusConflict)
+	ErrNotApproved       = failure.New("not_approved", "only an approved version can be marked as stable", http.StatusConflict)
 )
 
 type Store interface {
@@ -40,7 +40,10 @@ type Store interface {
 	FindByTag(ctx context.Context, packageID uuid.UUID, p platform.Platform, a platform.Arch, format, tag string) (Version, error)
 	Resume(ctx context.Context, v Version) error
 	Delete(ctx context.Context, versionID uuid.UUID) error
-	UpdatePolicy(ctx context.Context, packageID uuid.UUID) (release.Policy, error)
+}
+
+type Policies interface {
+	Policy(ctx context.Context, packageID uuid.UUID) (release.Policy, error)
 }
 
 type Files interface {
@@ -54,11 +57,12 @@ type Files interface {
 type Service struct {
 	store    Store
 	files    Files
+	policies Policies
 	shareKey []byte
 }
 
-func NewService(store Store, files Files) *Service {
-	return &Service{store: store, files: files}
+func NewService(store Store, files Files, policies Policies, secret []byte) *Service {
+	return &Service{store: store, files: files, policies: policies, shareKey: shareKey(secret)}
 }
 
 func (s *Service) Find(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (Version, error) {
@@ -91,18 +95,14 @@ func (s *Service) Create(ctx context.Context, v Version) (Version, string, error
 }
 
 func (s *Service) checkTag(ctx context.Context, packageID uuid.UUID, tag string) (release.Policy, error) {
-	policy, err := s.store.UpdatePolicy(ctx, packageID)
+	policy, err := s.policies.Policy(ctx, packageID)
 	if err == nil && policy.Enabled && !release.ValidVersion(tag) {
 		return policy, ErrNotSemver
 	}
 	return policy, err
 }
 
-func (s *Service) Complete(ctx context.Context, versionID uuid.UUID) (Version, error) {
-	return s.CompleteSigned(ctx, versionID, "")
-}
-
-func (s *Service) CompleteSigned(ctx context.Context, versionID uuid.UUID, signature string) (Version, error) {
+func (s *Service) Complete(ctx context.Context, versionID uuid.UUID, signature string) (Version, error) {
 	v, err := s.store.Find(ctx, versionID)
 	if err != nil {
 		return Version{}, err
@@ -140,14 +140,11 @@ func (s *Service) seal(ctx context.Context, v Version) error {
 	}
 	v.SHA256 = sum
 	if v.Signature != "" {
-		policy, err := s.store.UpdatePolicy(ctx, v.PackageID)
+		policy, err := s.policies.Policy(ctx, v.PackageID)
 		if err != nil {
 			return err
 		}
-		artifact := release.Artifact{
-			Identifier: policy.Identifier, Version: v.Tag, Platform: string(v.Platform), Arch: string(v.Arch), SHA256: v.SHA256,
-		}
-		if !release.Verify(policy.PublicKey, artifact, v.Signature) {
+		if !release.Verify(policy.PublicKey, v.Artifact(policy.Identifier), v.Signature) {
 			return ErrInvalidSignature
 		}
 	}

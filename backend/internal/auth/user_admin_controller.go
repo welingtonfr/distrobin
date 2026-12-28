@@ -3,18 +3,11 @@ package auth
 import (
 	"net/http"
 	"strconv"
-	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 )
-
-type userView struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Role  Role   `json:"role"`
-}
 
 func (c *Controller) ListUsers(w http.ResponseWriter, r *http.Request) {
 	page, err := strconv.Atoi(r.URL.Query().Get("page"))
@@ -23,28 +16,21 @@ func (c *Controller) ListUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	found, err := c.service.ListUsers(r.Context(), page)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
-	items := make([]userView, 0, len(found.Items))
-	for _, u := range found.Items {
-		items = append(items, userView{ID: u.ID.String(), Name: u.Name, Email: u.Email, Role: u.Role})
-	}
 	w.Header().Set("Cache-Control", "no-store")
-	response.JSON(w, http.StatusOK, map[string]any{
-		"items": items, "total": found.Total, "page": found.Page, "pageSize": found.PageSize,
-	})
+	response.JSON(w, http.StatusOK, found)
 }
 
 func (c *Controller) SetRole(w http.ResponseWriter, r *http.Request) {
 	actor, ok := CurrentUser(r.Context())
 	if !ok {
-		fail(w, ErrUnauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
-	userID, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrUserNotFound)
+	userID, ok := request.ID(w, r, ErrUserNotFound)
+	if !ok {
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -54,7 +40,7 @@ func (c *Controller) SetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := c.service.SetRole(r.Context(), actor, userID, body.Role); err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -63,16 +49,15 @@ func (c *Controller) SetRole(w http.ResponseWriter, r *http.Request) {
 func (c *Controller) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	actor, ok := CurrentUser(r.Context())
 	if !ok {
-		fail(w, ErrUnauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
-	userID, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrUserNotFound)
+	userID, ok := request.ID(w, r, ErrUserNotFound)
+	if !ok {
 		return
 	}
 	if err := c.service.DeleteUser(r.Context(), actor, userID); err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -81,7 +66,7 @@ func (c *Controller) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (c *Controller) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	actor, ok := CurrentUser(r.Context())
 	if !ok {
-		fail(w, ErrUnauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -92,7 +77,7 @@ func (c *Controller) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := c.service.ChangePassword(r.Context(), actor, body.Current, body.New); err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

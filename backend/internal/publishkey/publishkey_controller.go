@@ -2,11 +2,8 @@ package publishkey
 
 import (
 	"context"
-	"errors"
-	"log"
 	"net/http"
 	"strings"
-	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/auth"
 	"github.com/welingtonfr/distrobin/internal/core/failure"
@@ -33,12 +30,12 @@ func (c *Controller) Require(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok {
-			fail(w, ErrUnauthorized)
+			failure.Write(w, r, ErrUnauthorized)
 			return
 		}
 		t, err := c.service.Authenticate(r.Context(), secret)
 		if err != nil {
-			fail(w, err)
+			failure.Write(w, r, err)
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), contextKey{}, t)))
@@ -46,26 +43,26 @@ func (c *Controller) Require(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
-	packageID, ok := pathID(w, r)
+	packageID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	keys, err := c.service.List(r.Context(), packageID)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, keys)
 }
 
 func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
-	packageID, ok := pathID(w, r)
+	packageID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	user, ok := auth.CurrentUser(r.Context())
 	if !ok {
-		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -80,7 +77,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	t, secret, err := c.service.Create(r.Context(),
 		Key{Name: body.Name, AutoApprove: body.AutoApprove, PackageID: packageID, CreatedBy: user.ID}, body.Days, body.NeverExpires)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -88,38 +85,13 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) Revoke(w http.ResponseWriter, r *http.Request) {
-	keyID, ok := pathID(w, r)
+	keyID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	if err := c.service.Revoke(r.Context(), keyID); err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	parsed, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrNotFound)
-		return parsed, false
-	}
-	return parsed, true
-}
-
-func fail(w http.ResponseWriter, err error) {
-	for target, status := range map[error]int{
-		ErrInvalidInput:   http.StatusBadRequest,
-		ErrInvalidPackage: http.StatusBadRequest,
-		ErrUnauthorized:   http.StatusUnauthorized,
-		ErrNotFound:       http.StatusNotFound,
-	} {
-		if errors.Is(err, target) {
-			failure.Write(w, status, target)
-			return
-		}
-	}
-	log.Printf("chave de publicação: %v", err)
-	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

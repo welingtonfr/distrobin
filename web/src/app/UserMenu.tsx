@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDownIcon, KeyRoundIcon, LogOutIcon, MoonIcon, SunIcon } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { ChevronDownIcon, KeyRoundIcon, LogOutIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -14,20 +13,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { User } from '@/features/auth/api'
+import { logout, type User } from '@/features/auth/api'
 import { ChangePassword } from '@/features/users/components/ChangePassword'
 import { changeLanguage, locales, type Language } from '@/i18n'
-import { api } from '@/shared/api'
 import { useAction } from '@/shared/hooks/useAction'
+import { useThemeSwitch } from '@/shared/hooks/useThemeSwitch'
 
 export function UserMenu({ user }: { user: User }) {
   const { t, i18n } = useTranslation()
-  const { resolvedTheme, setTheme } = useTheme()
+  const theme = useThemeSwitch()
   const client = useQueryClient()
   const [passwordOpen, setPasswordOpen] = useState(false)
-  const dark = resolvedTheme === 'dark'
-  const logout = useAction(async () => {
-    await api.post('auth/logout')
+  const signOut = useAction(async () => {
+    await logout()
     client.clear()
   }, t('nav.signedOut'))
 
@@ -51,9 +49,9 @@ export function UserMenu({ user }: { user: User }) {
             <KeyRoundIcon />
             {t('users.changePassword')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setTheme(dark ? 'light' : 'dark')}>
-            {dark ? <SunIcon /> : <MoonIcon />}
-            {dark ? t('theme.light') : t('theme.dark')}
+          <DropdownMenuItem onSelect={theme.toggle}>
+            <theme.Icon />
+            {theme.label}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t('common.language')}</DropdownMenuLabel>
@@ -65,7 +63,7 @@ export function UserMenu({ user }: { user: User }) {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => logout.mutate(undefined)}>
+          <DropdownMenuItem onSelect={() => signOut.mutate(undefined)}>
             <LogOutIcon />
             {t('nav.signOut')}
           </DropdownMenuItem>

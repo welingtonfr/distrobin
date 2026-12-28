@@ -5,11 +5,16 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"net/http"
 	"regexp"
 	"strings"
 
 	"golang.org/x/mod/semver"
+
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 )
+
+var ErrUnknownPackage = failure.New("unknown_package", "package does not exist", http.StatusBadRequest)
 
 type Policy struct {
 	Enabled    bool   `json:"enabled"`

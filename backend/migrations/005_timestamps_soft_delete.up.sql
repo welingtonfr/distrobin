@@ -15,7 +15,6 @@ ALTER TABLE versions
     ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now(),
     ADD COLUMN deleted_at timestamptz;
 
--- a unicidade passa a valer só entre os registros não apagados
 ALTER TABLE users DROP CONSTRAINT users_email_key;
 CREATE UNIQUE INDEX users_email_key ON users (email) WHERE deleted_at IS NULL;
 ALTER TABLE categories DROP CONSTRAINT categories_name_key;

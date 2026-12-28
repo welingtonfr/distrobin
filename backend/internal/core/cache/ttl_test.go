@@ -31,7 +31,10 @@ func TestTTLBoundsItsSize(t *testing.T) {
 	for i := range maxEntries + 1 {
 		c.Put(i, i)
 	}
-	if len(c.entries) != 1 {
-		t.Errorf("entries = %d, want the cache reset at the limit", len(c.entries))
+	if _, ok := c.Get(0); ok {
+		t.Error("the cache grew past its limit")
+	}
+	if _, ok := c.Get(maxEntries); !ok {
+		t.Error("the cache stopped accepting entries at its limit")
 	}
 }

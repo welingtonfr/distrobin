@@ -1,13 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { imageTypes } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import { logoUrl, uploadLogo, type Package } from '../api'
-
-export function PackageLogo({ of }: { of: Package }) {
-  // decorativo: o nome do pacote aparece ao lado
-  return of.hasLogo ? <img src={logoUrl(of)} alt="" className="size-10 rounded-md object-contain" /> : null
-}
+import { uploadLogo } from '../api'
 
 export function LogoForm({ packageId }: { packageId: string }) {
   const { t } = useTranslation()
@@ -20,7 +16,7 @@ export function LogoForm({ packageId }: { packageId: string }) {
       pending={upload.isPending}
       onSubmit={upload.mutateAsync}
     >
-      <Field label={t('logo.image')} name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
+      <Field label={t('logo.image')} name="logo" type="file" accept={imageTypes} required />
     </FormDialog>
   )
 }

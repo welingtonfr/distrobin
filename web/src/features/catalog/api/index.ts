@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Highlight } from '@/features/versions/components/Highlights'
-import { api } from '@/shared/api'
+import type { Highlight } from '@/features/versions/api'
+import { api, apiPath } from '@/shared/api'
 import { embedToken } from '@/shared/embed'
 
 export type PublicPackage = {
@@ -31,7 +31,7 @@ export const usePublicBuilds = (packageId: string) =>
   })
 
 export const publicLogoUrl = (p: PublicPackage) =>
-  `/api/embed/packages/${p.id}/logo?${new URLSearchParams({ token: embedToken, v: p.updatedAt })}`
+  apiPath(`embed/packages/${p.id}/logo?${new URLSearchParams({ token: embedToken, v: p.updatedAt })}`)
 
 export const publicDownloadUrl = (versionId: string) =>
-  `/api/embed/versions/${versionId}/download?${new URLSearchParams({ token: embedToken })}`
+  apiPath(`embed/versions/${versionId}/download?${new URLSearchParams({ token: embedToken })}`)

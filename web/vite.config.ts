@@ -9,7 +9,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
-      // /api separa as chamadas das rotas do próprio front (ex.: /packages)
       proxy: {
         '/api': {
           target: env.API_URL || 'http://localhost:8081',

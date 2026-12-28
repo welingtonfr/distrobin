@@ -1,10 +1,7 @@
 package update
 
 import (
-	"errors"
-	"log"
 	"net/http"
-	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/release"
@@ -31,7 +28,7 @@ func (c *Controller) Check(w http.ResponseWriter, r *http.Request) {
 		Format:     params.Get("format"),
 	})
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -39,9 +36,8 @@ func (c *Controller) Check(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) SavePolicy(w http.ResponseWriter, r *http.Request) {
-	packageID, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrUnavailable)
+	packageID, ok := request.ID(w, r, ErrUnavailable)
+	if !ok {
 		return
 	}
 	policy, ok := request.Decode[release.Policy](w, r)
@@ -49,26 +45,8 @@ func (c *Controller) SavePolicy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := c.service.SavePolicy(r.Context(), packageID, policy); err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func fail(w http.ResponseWriter, err error) {
-	for target, status := range map[error]int{
-		ErrUnavailable:  http.StatusNotFound,
-		ErrInvalidQuery: http.StatusBadRequest,
-		ErrInvalidKey:   http.StatusBadRequest,
-
-		ErrInvalidIdentifier: http.StatusBadRequest,
-		ErrIdentifierTaken:   http.StatusConflict,
-	} {
-		if errors.Is(err, target) {
-			failure.Write(w, status, target)
-			return
-		}
-	}
-	log.Printf("atualização: %v", err)
-	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

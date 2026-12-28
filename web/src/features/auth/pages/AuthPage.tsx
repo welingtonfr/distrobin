@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { api } from '@/shared/api'
+import { login } from '@/features/auth/api'
 import { Brand } from '@/features/settings/components/Brand'
 import { ThemeToggle } from '@/shared/components/ThemeToggle'
 import { LanguageSelect } from '@/shared/components/LanguageSelect'
@@ -14,7 +14,7 @@ export function AuthPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
   const submit = useAction(async (form: FormData) => {
-    await api.post('auth/login', { json: Object.fromEntries(form) })
+    await login(form)
     client.clear()
     navigate('/')
   }, t('auth.welcome'))

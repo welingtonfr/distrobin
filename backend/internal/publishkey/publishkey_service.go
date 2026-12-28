@@ -2,16 +2,16 @@ package publishkey
 
 import (
 	"context"
+	"net/http"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 )
 
 var (
-	ErrInvalidInput   = failure.New("invalid_token_input", "provide a name of up to 60 characters and a validity of 1 to 365 days")
-	ErrInvalidPackage = failure.New("unknown_package", "package does not exist")
-	ErrNotFound       = failure.New("token_not_found", "publish key not found")
-	ErrUnauthorized   = failure.New("invalid_publish_token", "invalid, expired or revoked publish key")
+	ErrInvalidInput = failure.New("invalid_token_input", "provide a name of up to 60 characters and a validity of 1 to 365 days", http.StatusBadRequest)
+	ErrNotFound     = failure.New("token_not_found", "publish key not found", http.StatusNotFound)
+	ErrUnauthorized = failure.New("invalid_publish_token", "invalid, expired or revoked publish key", http.StatusUnauthorized)
 )
 
 type Store interface {

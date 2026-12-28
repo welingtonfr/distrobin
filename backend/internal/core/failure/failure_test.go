@@ -23,7 +23,7 @@ func TestWrite(t *testing.T) {
 	}
 	for _, c := range cases {
 		recorder := httptest.NewRecorder()
-		Write(recorder, http.StatusForbidden, c.err)
+		Write(recorder, httptest.NewRequest(http.MethodGet, "/", nil), c.err)
 		if got := strings.TrimSpace(recorder.Body.String()); recorder.Code != c.status || got != c.body {
 			t.Errorf("got %d %s, want %d %s", recorder.Code, got, c.status, c.body)
 		}

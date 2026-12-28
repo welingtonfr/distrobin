@@ -27,7 +27,7 @@ func (p *publishStore) Find(context.Context, uuid.UUID) (Version, error) { retur
 func (p *publishStore) FindByTag(context.Context, uuid.UUID, platform.Platform, platform.Arch, string, string) (Version, error) {
 	return *p.saved, nil
 }
-func (p *publishStore) UpdatePolicy(context.Context, uuid.UUID) (release.Policy, error) {
+func (p *publishStore) Policy(context.Context, uuid.UUID) (release.Policy, error) {
 	return release.Policy{Enabled: p.updates}, nil
 }
 func (p *publishStore) Resume(_ context.Context, v Version) error { p.saved = &v; return nil }
@@ -45,7 +45,7 @@ func TestPublish(t *testing.T) {
 	ctx := context.Background()
 	for _, auto := range []bool{false, true} {
 		store := &publishStore{}
-		service := NewService(store, &fakeFiles{size: 1})
+		service := NewService(store, &fakeFiles{size: 1}, store, nil)
 		key := publishkey.Key{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: auto}
 		input := Version{Tag: "1", Platform: platform.Linux, Filename: "a", PackageID: key.PackageID, KeyID: key.ID.String()}
 
@@ -73,7 +73,7 @@ func TestPublish(t *testing.T) {
 	}
 
 	updating := &publishStore{updates: true}
-	guarded := NewService(updating, &fakeFiles{size: 1})
+	guarded := NewService(updating, &fakeFiles{size: 1}, updating, nil)
 	auto := publishkey.Key{ID: uuid.NewV7(), PackageID: uuid.NewV7(), AutoApprove: true}
 	pending, _, err := guarded.Publish(ctx, Version{Tag: "1.0.0", Platform: platform.Linux, Filename: "a", PackageID: auto.PackageID, KeyID: auto.ID.String()})
 	if err != nil {
@@ -84,7 +84,7 @@ func TestPublish(t *testing.T) {
 	}
 
 	store := &publishStore{saved: &Version{Status: Uploading}}
-	service := NewService(store, &fakeFiles{})
+	service := NewService(store, &fakeFiles{}, store, nil)
 	if _, _, err := service.Publish(ctx, Version{Tag: "1", Platform: platform.Linux, Filename: "a", KeyID: "x"}); err != ErrTagTaken {
 		t.Errorf("tomou envio de pessoa: %v", err)
 	}

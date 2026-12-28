@@ -12,7 +12,7 @@ import (
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 )
 
-var ErrTooManyRequests = failure.New("too_many_requests", "too many requests, try again shortly")
+var ErrTooManyRequests = failure.New("too_many_requests", "too many requests, try again shortly", http.StatusTooManyRequests)
 
 type Limiter struct {
 	limit    int
@@ -32,7 +32,7 @@ func (l *Limiter) Limit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if wait, allowed := l.allow(l.client(r), time.Now()); !allowed {
 			w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
-			failure.Write(w, http.StatusTooManyRequests, ErrTooManyRequests)
+			failure.Write(w, r, ErrTooManyRequests)
 			return
 		}
 		next(w, r)

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Navigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { isAdmin, useUser } from '@/features/auth/api'
+import { useUser } from '@/features/auth/api'
 import { errorMessage } from '@/shared/api'
 import { canChangeRole, canDelete, useUsers } from '../api'
 import { DeleteUser } from '../components/DeleteUser'
@@ -15,8 +15,6 @@ export function UsersPage() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
   const users = useUsers(page)
-
-  if (!isAdmin(actor)) return <Navigate to="/" replace />
 
   const pages = users.data ? Math.max(1, Math.ceil(users.data.total / users.data.pageSize)) : 1
   const goTo = (next: number) => setParams({ page: String(next) })

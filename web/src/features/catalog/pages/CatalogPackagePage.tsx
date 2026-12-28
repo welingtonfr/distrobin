@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { HighlightCards } from '@/features/versions/components/Highlights'
 import { errorMessage } from '@/shared/api'
-import { publicDownloadUrl, usePublicBuilds, usePublicPackage } from '../api'
-import { Logo } from '../components/Logo'
+import { Logo } from '@/shared/components/Logo'
+import { publicDownloadUrl, publicLogoUrl, usePublicBuilds, usePublicPackage } from '../api'
 
 export function CatalogPackagePage() {
   const { t } = useTranslation()
@@ -21,7 +21,7 @@ export function CatalogPackagePage() {
         ← {t('catalog.back')}
       </Link>
       <div className="flex items-center gap-3 pt-4">
-        <Logo of={found.data} />
+        <Logo src={found.data.hasLogo ? publicLogoUrl(found.data) : undefined} name={found.data.name} />
         <h1 className="text-2xl font-semibold tracking-tight">{found.data.name}</h1>
       </div>
       {found.data.description && (

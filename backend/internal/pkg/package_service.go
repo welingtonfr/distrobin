@@ -2,22 +2,23 @@ package pkg
 
 import (
 	"context"
+	"net/http"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
+	"github.com/welingtonfr/distrobin/internal/core/logo"
 )
 
 var (
-	ErrInvalidName        = failure.New("invalid_name", "the name must have 1 to 100 characters")
-	ErrInvalidDescription = failure.New("invalid_description", "the description can have up to 2000 characters")
-	ErrInvalidCategory    = failure.New("unknown_category", "category does not exist")
-	ErrNameTaken          = failure.New("package_name_taken", "a package with this name already exists")
-	ErrNotFound           = failure.New("package_not_found", "package not found")
-	ErrInUse              = failure.New("package_in_use", "the package still has versions")
+	ErrInvalidName        = failure.New("invalid_name", "the name must have 1 to 100 characters", http.StatusBadRequest)
+	ErrInvalidDescription = failure.New("invalid_description", "the description can have up to 2000 characters", http.StatusBadRequest)
+	ErrInvalidCategory    = failure.New("unknown_category", "category does not exist", http.StatusBadRequest)
+	ErrNameTaken          = failure.New("package_name_taken", "a package with this name already exists", http.StatusConflict)
+	ErrNotFound           = failure.New("package_not_found", "package not found", http.StatusNotFound)
+	ErrInUse              = failure.New("package_in_use", "the package still has versions", http.StatusConflict)
 )
 
-// Store: Create e Update devolvem ErrNameTaken e ErrInvalidCategory; Find, Update e Delete devolvem ErrNotFound.
 type Store interface {
 	List(ctx context.Context) ([]Package, error)
 	Find(ctx context.Context, packageID uuid.UUID) (Package, error)
@@ -29,10 +30,10 @@ type Store interface {
 
 type Service struct {
 	store Store
-	files Files
+	files logo.Files
 }
 
-func NewService(store Store, files Files) *Service {
+func NewService(store Store, files logo.Files) *Service {
 	return &Service{store: store, files: files}
 }
 

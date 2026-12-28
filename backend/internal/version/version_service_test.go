@@ -23,7 +23,7 @@ func (f *fakeStore) MarkUploaded(_ context.Context, v Version) error {
 	f.saved.Status = Waiting
 	return nil
 }
-func (f *fakeStore) UpdatePolicy(context.Context, uuid.UUID) (release.Policy, error) {
+func (f *fakeStore) Policy(context.Context, uuid.UUID) (release.Policy, error) {
 	return f.policy, nil
 }
 func (f *fakeStore) Find(context.Context, uuid.UUID) (Version, error) { return f.saved, nil }
@@ -41,12 +41,12 @@ func (f *fakeFiles) Remove(_ context.Context, key string) error {
 	f.removed = append(f.removed, key)
 	return nil
 }
-func (f *fakeFiles) SHA256(context.Context, string) (string, error)          { return "abc", nil }
+func (f *fakeFiles) SHA256(context.Context, string) (string, error) { return "abc", nil }
 
 func TestUpdatePackageRules(t *testing.T) {
 	ctx := context.Background()
 	store := &fakeStore{policy: release.Policy{Enabled: true}}
-	service := NewService(store, &fakeFiles{size: 1})
+	service := NewService(store, &fakeFiles{size: 1}, store, nil)
 
 	if _, _, err := service.Create(ctx, Version{Tag: "latest", Platform: platform.Linux, Filename: "a"}); err != ErrNotSemver {
 		t.Errorf("accepted a tag that is not semver: %v", err)
@@ -60,10 +60,10 @@ func TestUpdatePackageRules(t *testing.T) {
 			t.Errorf("formatOf(%q) = %q, want %q", name, got, want)
 		}
 	}
-	if _, err := service.CompleteSigned(ctx, v.ID, "forged"); err != ErrInvalidSignature {
+	if _, err := service.Complete(ctx, v.ID, "forged"); err != ErrInvalidSignature {
 		t.Errorf("accepted a forged signature: %v", err)
 	}
-	done, err := service.Complete(ctx, v.ID)
+	done, err := service.Complete(ctx, v.ID, "")
 	if err != nil || done.SHA256 != "abc" || done.Size != 1 {
 		t.Errorf("hash was not stored: %+v %v", done, err)
 	}
@@ -86,7 +86,7 @@ func TestPaginate(t *testing.T) {
 func TestUploadFlow(t *testing.T) {
 	ctx := context.Background()
 	store, files := &fakeStore{}, &fakeFiles{copyErr: storage.ErrNotFound}
-	service := NewService(store, files)
+	service := NewService(store, files, store, nil)
 	input := Version{Tag: "1.0", Platform: platform.Linux, Filename: `..\..\app.bin`}
 
 	v, link, err := service.Create(ctx, input)
@@ -99,19 +99,19 @@ func TestUploadFlow(t *testing.T) {
 	if _, err := service.SetStatus(ctx, v.ID, Waiting); err != ErrInvalidTransition {
 		t.Errorf("saiu de uploading sem arquivo: %v", err)
 	}
-	if _, err := service.Complete(ctx, v.ID); err != ErrNoFile {
+	if _, err := service.Complete(ctx, v.ID, ""); err != ErrNoFile {
 		t.Errorf("sem arquivo: %v", err)
 	}
 	files.copyErr, files.size = nil, maxSize+1
-	if _, err := service.Complete(ctx, v.ID); err != ErrTooLarge {
+	if _, err := service.Complete(ctx, v.ID, ""); err != ErrTooLarge {
 		t.Errorf("grande demais: %v", err)
 	}
 	files.size = 1
-	done, err := service.Complete(ctx, v.ID)
+	done, err := service.Complete(ctx, v.ID, "")
 	if err != nil || done.Status != Waiting || done.StoragePath == link {
 		t.Fatalf("complete: %+v %v", done, err)
 	}
-	if _, err := service.Complete(ctx, v.ID); err != ErrInvalidTransition {
+	if _, err := service.Complete(ctx, v.ID, ""); err != ErrInvalidTransition {
 		t.Errorf("confirmou duas vezes: %v", err)
 	}
 
@@ -129,7 +129,7 @@ func (f *fakeStore) SetStable(_ context.Context, _ Version, stable bool) error {
 func TestStableNeedsApproval(t *testing.T) {
 	ctx := context.Background()
 	store := &fakeStore{saved: Version{Status: Waiting}}
-	service := NewService(store, &fakeFiles{})
+	service := NewService(store, &fakeFiles{}, store, nil)
 
 	if _, err := service.SetStable(ctx, uuid.New(), true); err != ErrNotApproved {
 		t.Errorf("marked a version that is not approved: %v", err)

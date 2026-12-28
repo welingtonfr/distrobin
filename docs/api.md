@@ -78,7 +78,7 @@ Errors: `catalog_unavailable` (404, embedding is off) and `embed_token_invalid` 
 | `PUT /versions/{id}/stable` | tester | `stable` (boolean). Applies to every file with the same tag. Only approved versions can be marked |
 | `DELETE /versions/{id}` | admin | |
 
-Guests only get approved versions.
+Guests only get approved versions. A version's `next` lists the statuses `PATCH /versions/{id}/status` accepts from its current one, and is absent when there are none.
 
 ### Uploading a file
 

@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 	"uuid"
 
@@ -13,11 +14,10 @@ import (
 )
 
 var (
-	ErrInvalidInput       = failure.New("invalid_user", "invalid name, email or password (password of 8 to 128 characters)")
-	ErrInvalidCredentials = failure.New("invalid_credentials", "incorrect email or password")
-	ErrEmailTaken         = failure.New("email_taken", "email already registered")
-	ErrUserNotFound       = failure.New("user_not_found", "user not found")
-	ErrUnauthenticated    = failure.Unauthenticated
+	ErrInvalidInput       = failure.New("invalid_user", "invalid name, email or password (password of 8 to 128 characters)", http.StatusBadRequest)
+	ErrInvalidCredentials = failure.New("invalid_credentials", "incorrect email or password", http.StatusUnauthorized)
+	ErrEmailTaken         = failure.New("email_taken", "email already registered", http.StatusConflict)
+	ErrUserNotFound       = failure.New("user_not_found", "user not found", http.StatusNotFound)
 )
 
 type Issuer struct {
@@ -32,13 +32,12 @@ func NewIssuer(secret string, ttl time.Duration) (*Issuer, error) {
 	return &Issuer{secret: []byte(secret), ttl: ttl}, nil
 }
 
-func (i *Issuer) Issue(userID uuid.UUID, role Role) (string, error) {
+func (i *Issuer) Issue(userID uuid.UUID) (string, error) {
 	now := time.Now()
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub":  userID.String(),
-		"role": string(role),
-		"iat":  now.Unix(),
-		"exp":  now.Add(i.ttl).Unix(),
+		"sub": userID.String(),
+		"iat": now.Unix(),
+		"exp": now.Add(i.ttl).Unix(),
 	}).SignedString(i.secret)
 }
 
@@ -60,17 +59,16 @@ func (s *Service) Register(ctx context.Context, name, email, password string) er
 	return s.create(ctx, name, email, password, Guest)
 }
 
-// CreateSuperadmin é usado pelo cmd/seed; não há rota para ele.
-func (s *Service) CreateSuperadmin(ctx context.Context, name, email, password string) error {
-	return s.create(ctx, name, email, password, Superadmin)
-}
-
 func (s *Service) Bootstrap(ctx context.Context, name, email, password string) (bool, error) {
 	_, total, err := s.users.List(ctx, 1, 0)
 	if err != nil || total > 0 {
 		return false, err
 	}
-	return true, s.CreateSuperadmin(ctx, name, email, password)
+	err = s.create(ctx, name, email, password, Superadmin)
+	if errors.Is(err, ErrEmailTaken) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (s *Service) create(ctx context.Context, name, email, password string, role Role) error {
@@ -103,18 +101,17 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 	if !found || !ok {
 		return "", ErrInvalidCredentials
 	}
-	return s.issuer.Issue(user.ID, user.Role)
+	return s.issuer.Issue(user.ID)
 }
 
-// Me devolve o dono do token, lido do banco para refletir o papel atual.
 func (s *Service) Me(ctx context.Context, token string) (User, error) {
 	userID, err := s.issuer.Parse(token)
 	if err != nil {
-		return User{}, ErrUnauthenticated
+		return User{}, failure.Unauthenticated
 	}
 	user, err := s.users.FindByID(ctx, userID)
 	if errors.Is(err, ErrUserNotFound) {
-		return User{}, ErrUnauthenticated
+		return User{}, failure.Unauthenticated
 	}
 	return user, err
 }

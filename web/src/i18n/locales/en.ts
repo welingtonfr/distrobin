@@ -67,7 +67,6 @@ export const en = {
     email: 'Email',
     password: 'Password',
     language: 'Language',
-    genericError: 'Something went wrong. Try again.',
   },
   nav: {
     packages: 'Packages',
@@ -151,6 +150,8 @@ export const en = {
     back: 'All packages',
   },
   versions: {
+    tag: 'Tag',
+    changelog: 'Changelog',
     main: 'Overview',
     stable: 'Stable',
     latestApproved: 'Latest approved',
@@ -200,6 +201,7 @@ export const en = {
     },
   },
   publishKeys: {
+    secret: 'Key',
     title: 'Publish keys',
     new: 'New key',
     created: 'Key created',

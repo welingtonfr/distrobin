@@ -22,7 +22,10 @@ type Module struct {
 	Controller *Controller
 }
 
-func NewModule(pool *pgxpool.Pool, files Files, cacheTTL time.Duration) *Module {
-	store := newCachedStore(NewPostgresStore(pool), cacheTTL)
+func NewModule(pool *pgxpool.Pool, releases Releases, files Files, cacheTTL time.Duration) *Module {
+	store := newCachedStore(struct {
+		Policies
+		Releases
+	}{NewPostgresStore(pool), releases}, cacheTTL)
 	return &Module{Controller: NewController(NewService(store, files))}
 }

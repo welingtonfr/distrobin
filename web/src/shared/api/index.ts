@@ -2,8 +2,13 @@ import ky, { isHTTPError } from 'ky'
 import i18n from '@/i18n'
 import type { en } from '@/i18n/locales/en'
 
-// a sessão vai no cookie HttpOnly, enviado sozinho por ser a mesma origem
-export const api = ky.create({ prefix: '/api', retry: 0 })
+const prefix = '/api'
+
+export const api = ky.create({ prefix, retry: 0 })
+
+export const apiPath = (path: string) => `${prefix}/${path}`
+
+export const imageTypes = 'image/png,image/jpeg,image/webp'
 
 type ApiError = { code: keyof typeof en.errors; message: string }
 

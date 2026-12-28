@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { Package } from '@/features/packages/api'
-import { api } from '@/shared/api'
 import { useAction } from '@/shared/hooks/useAction'
+import { savePolicy, updateCheckUrl } from '../api'
 
 const keyCommands = `openssl genpkey -algorithm ed25519 -out key.pem
 openssl pkey -in key.pem -pubout -out public.pem`
@@ -25,16 +25,10 @@ export function UpdateSettings({ of }: { of: Package }) {
   const [identifier, setIdentifier] = useState(of.identifier)
   const save = useAction(
     (data: FormData) =>
-      api.put(`packages/${of.id}/updates`, {
-        json: {
-          enabled: data.has('enabled'),
-          identifier,
-          publicKey: String(data.get('publicKey') ?? ''),
-        },
-      }),
+      savePolicy(of.id, { enabled: data.has('enabled'), identifier, publicKey: String(data.get('publicKey') ?? '') }),
     t('updates.saved'),
   )
-  const endpoint = `${window.location.origin}/api/updates/${of.identifier}?platform=windows&arch=x64&current=1.0.0`
+  const endpoint = updateCheckUrl(of.identifier)
 
   return (
     <section aria-label={t('updates.title')} className="max-w-2xl space-y-6 py-6">

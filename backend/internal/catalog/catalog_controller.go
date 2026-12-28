@@ -2,14 +2,13 @@ package catalog
 
 import (
 	"context"
-	"errors"
-	"log"
 	"net/http"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
+	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
-	"github.com/welingtonfr/distrobin/internal/version"
+	"github.com/welingtonfr/distrobin/internal/pkg"
 )
 
 type Controller struct {
@@ -20,7 +19,7 @@ type Controller struct {
 func (c *Controller) Packages(w http.ResponseWriter, r *http.Request) {
 	packages, err := c.service.Packages(r.Context())
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, packages)
@@ -43,40 +42,27 @@ func (c *Controller) Download(w http.ResponseWriter, r *http.Request) {
 }
 
 func answer[T any](w http.ResponseWriter, r *http.Request, find func(context.Context, uuid.UUID) (T, error)) {
-	target, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrNotFound)
+	target, ok := request.ID(w, r, pkg.ErrNotFound)
+	if !ok {
 		return
 	}
 	found, err := find(r.Context(), target)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, found)
 }
 
 func redirect(w http.ResponseWriter, r *http.Request, find func(context.Context, uuid.UUID) (string, error)) {
-	target, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		fail(w, ErrNotFound)
+	target, ok := request.ID(w, r, pkg.ErrNotFound)
+	if !ok {
 		return
 	}
 	link, err := find(r.Context(), target)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
-	http.Redirect(w, r, link, http.StatusFound)
-}
-
-func fail(w http.ResponseWriter, err error) {
-	for _, target := range []error{ErrNotFound, version.ErrNotFound} {
-		if errors.Is(err, target) {
-			failure.Write(w, http.StatusNotFound, target)
-			return
-		}
-	}
-	log.Printf("catálogo: %v", err)
-	failure.Write(w, http.StatusInternalServerError, failure.Internal)
+	response.Redirect(w, r, link)
 }

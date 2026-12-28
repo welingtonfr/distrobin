@@ -2,7 +2,7 @@ package catalog
 
 import (
 	"context"
-	"errors"
+	"net/http"
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/category"
@@ -11,14 +11,12 @@ import (
 	"github.com/welingtonfr/distrobin/internal/version"
 )
 
-var (
-	ErrUnavailable = failure.New("catalog_unavailable", "embedding is not enabled")
-	ErrNotFound    = failure.New("package_not_found", "package not found")
-)
+var ErrUnavailable = failure.New("catalog_unavailable", "embedding is not enabled", http.StatusNotFound)
 
 type Packages interface {
 	List(ctx context.Context) ([]pkg.Package, error)
 	Find(ctx context.Context, packageID uuid.UUID) (pkg.Package, error)
+	LogoURL(ctx context.Context, packageID uuid.UUID) (string, error)
 }
 
 type Categories interface {
@@ -26,20 +24,14 @@ type Categories interface {
 }
 
 type Versions interface {
-	Find(ctx context.Context, versionID uuid.UUID) (version.Version, error)
 	Highlights(ctx context.Context, packageID uuid.UUID) ([]version.Version, error)
-}
-
-type Files interface {
-	DownloadURL(ctx context.Context, key, filename string) (string, error)
-	ViewURL(ctx context.Context, key string) (string, error)
+	DownloadURL(ctx context.Context, versionID uuid.UUID, onlyApproved bool) (string, error)
 }
 
 type Service struct {
 	packages   Packages
 	categories Categories
 	versions   Versions
-	files      Files
 }
 
 func (s *Service) Packages(ctx context.Context) ([]Package, error) {
@@ -56,8 +48,8 @@ func (s *Service) Packages(ctx context.Context) ([]Package, error) {
 
 func (s *Service) published(ctx context.Context, packageID uuid.UUID) (pkg.Package, error) {
 	found, err := s.packages.Find(ctx, packageID)
-	if errors.Is(err, pkg.ErrNotFound) || (err == nil && found.LatestTag == "") {
-		return pkg.Package{}, ErrNotFound
+	if err == nil && found.LatestTag == "" {
+		return pkg.Package{}, pkg.ErrNotFound
 	}
 	return found, err
 }
@@ -86,23 +78,12 @@ func (s *Service) Builds(ctx context.Context, packageID uuid.UUID) ([]Build, err
 }
 
 func (s *Service) LogoURL(ctx context.Context, packageID uuid.UUID) (string, error) {
-	found, err := s.published(ctx, packageID)
-	if err != nil {
+	if _, err := s.published(ctx, packageID); err != nil {
 		return "", err
 	}
-	if found.LogoPath == "" {
-		return "", ErrNotFound
-	}
-	return s.files.ViewURL(ctx, found.LogoPath)
+	return s.packages.LogoURL(ctx, packageID)
 }
 
 func (s *Service) DownloadURL(ctx context.Context, versionID uuid.UUID) (string, error) {
-	v, err := s.versions.Find(ctx, versionID)
-	if errors.Is(err, version.ErrNotFound) || (err == nil && v.Status != version.Approved) {
-		return "", version.ErrNotFound
-	}
-	if err != nil {
-		return "", err
-	}
-	return s.files.DownloadURL(ctx, v.StoragePath, v.Filename)
+	return s.versions.DownloadURL(ctx, versionID, true)
 }

@@ -14,7 +14,7 @@ const (
 	maxLifetime = 12 * time.Hour
 )
 
-var ErrToken = failure.New("embed_token_invalid", "the access token is missing, invalid or expired")
+var ErrToken = failure.New("embed_token_invalid", "the access token is missing, invalid or expired", http.StatusUnauthorized)
 
 func validToken(secret []byte, token string) bool {
 	claims := jwt.RegisteredClaims{}
@@ -28,9 +28,9 @@ func (c *Controller) Guard(next http.HandlerFunc) http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		switch {
 		case len(c.secret) == 0:
-			failure.Write(w, http.StatusNotFound, ErrUnavailable)
+			failure.Write(w, r, ErrUnavailable)
 		case !validToken(c.secret, r.URL.Query().Get("token")):
-			failure.Write(w, http.StatusUnauthorized, ErrToken)
+			failure.Write(w, r, ErrToken)
 		default:
 			next(w, r)
 		}

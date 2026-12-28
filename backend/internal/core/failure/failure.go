@@ -11,28 +11,29 @@ import (
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Status  int    `json:"-"`
 }
 
 func (e *Error) Error() string {
 	return e.Message
 }
 
-func New(code, message string) *Error {
-	return &Error{Code: code, Message: message}
+func New(code, message string, status int) *Error {
+	return &Error{Code: code, Message: message, Status: status}
 }
 
 var (
-	Internal        = New("internal_error", "internal error")
-	InvalidJSON     = New("invalid_json", "invalid JSON")
-	Unauthenticated = New("unauthenticated", "not authenticated")
-	Forbidden       = New("forbidden", "permission denied")
+	Internal        = New("internal_error", "internal error", http.StatusInternalServerError)
+	InvalidJSON     = New("invalid_json", "invalid JSON", http.StatusBadRequest)
+	Unauthenticated = New("unauthenticated", "not authenticated", http.StatusUnauthorized)
+	Forbidden       = New("forbidden", "permission denied", http.StatusForbidden)
 )
 
-func Write(w http.ResponseWriter, status int, err error) {
+func Write(w http.ResponseWriter, r *http.Request, err error) {
 	var known *Error
 	if !errors.As(err, &known) {
-		log.Printf("error without code: %v", err)
-		status, known = http.StatusInternalServerError, Internal
+		log.Printf("%s: %v", r.Pattern, err)
+		known = Internal
 	}
-	response.JSON(w, status, known)
+	response.JSON(w, known.Status, known)
 }

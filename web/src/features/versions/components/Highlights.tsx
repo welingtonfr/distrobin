@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/shared/api'
-import { formatSize, platforms, useHighlights, type Platform, type Version } from '../api'
-import { useShare } from '../hooks/useShare'
+import { downloadUrl, formatSize, platforms, useHighlights, type Highlight, type Platform } from '../api'
 import { PlatformIcon } from './PlatformIcon'
+import { ShareButton } from './ShareButton'
 
 function visitorPlatform(): Platform | undefined {
   const agent = navigator.userAgent
@@ -36,19 +36,7 @@ function Channel({ stable }: { stable: boolean }) {
   )
 }
 
-export type Highlight = Pick<Version, 'id' | 'tag' | 'platform' | 'arch' | 'format' | 'size' | 'changelog' | 'stable'>
-
 type Links = { download: (id: string) => string; shareable?: boolean }
-
-function ShareButton({ versionId }: { versionId: string }) {
-  const { t } = useTranslation()
-  const share = useShare(versionId)
-  return (
-    <Button size="sm" variant="ghost" disabled={share.isPending} onClick={() => share.mutate()}>
-      {t('versions.share')}
-    </Button>
-  )
-}
 
 function Build({ version, headline, newer, download, shareable }: Links & { version: Highlight; headline: string; newer?: Highlight }) {
   const { t, i18n } = useTranslation()
@@ -69,7 +57,7 @@ function Build({ version, headline, newer, download, shareable }: Links & { vers
           </p>
         )}
       </div>
-      {shareable && <ShareButton versionId={version.id} />}
+      {shareable && <ShareButton versionId={version.id} variant="ghost" />}
       <Button size="sm" asChild>
         <a href={download(version.id)}>{t('versions.download')}</a>
       </Button>
@@ -149,5 +137,5 @@ export function Highlights({ packageId }: { packageId: string }) {
   if (highlights.isPending) return <p className="py-6 text-muted-foreground">{t('common.loading')}</p>
   if (highlights.isError) return <p className="py-6 text-destructive">{errorMessage(highlights.error)}</p>
 
-  return <HighlightCards versions={highlights.data} download={(id) => `/api/versions/${id}/download`} shareable />
+  return <HighlightCards versions={highlights.data} download={downloadUrl} shareable />
 }
