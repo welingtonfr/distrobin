@@ -14,7 +14,7 @@ export function PackageForm({ trigger, current }: { trigger: ReactNode; current?
   const { t } = useTranslation()
   const categories = useCategories()
   const save = useAction((data: FormData) => {
-    const categoryId = data.get('categoryId') as string | null
+    const categoryId = String(data.get('categoryId'))
     const input = {
       name: String(data.get('name')),
       description: String(data.get('description')),
