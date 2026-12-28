@@ -18,7 +18,6 @@ import (
 type Status string
 
 const (
-	// Uploading só sai por Complete, por isso não está em transitions
 	Uploading Status = "uploading"
 	Waiting   Status = "waiting"
 	Expired   Status = "expired"
@@ -36,7 +35,7 @@ type Version struct {
 	UploadedBy  uuid.UUID         `json:"uploadedBy"`
 	PackageID   uuid.UUID         `json:"packageId"`
 	Status      Status            `json:"status"`
-	KeyID     string            `json:"keyId,omitempty"`
+	KeyID       string            `json:"keyId,omitempty"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
 	Arch        platform.Arch     `json:"arch"`
@@ -45,6 +44,7 @@ type Version struct {
 	Signature   string            `json:"signature,omitempty"`
 	Format      string            `json:"format,omitempty"`
 	Stable      bool              `json:"stable"`
+	Next        []Status          `json:"next,omitempty"`
 }
 
 var transitions = map[Status][]Status{

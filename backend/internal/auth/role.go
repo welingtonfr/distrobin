@@ -1,5 +1,7 @@
 package auth
 
+import "slices"
+
 type Role string
 
 const (
@@ -9,12 +11,17 @@ const (
 	Superadmin Role = "superadmin"
 )
 
+var (
+	Testers = []Role{Tester, Admin, Superadmin}
+	Admins  = []Role{Admin, Superadmin}
+)
+
 func (r Role) CanManage(target Role) bool {
 	return r == Superadmin || target != Superadmin
 }
 
 func (r Role) CanTest() bool {
-	return r == Tester || r == Admin || r == Superadmin
+	return slices.Contains(Testers, r)
 }
 
 func (r Role) Valid() bool {

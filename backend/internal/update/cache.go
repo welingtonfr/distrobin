@@ -9,6 +9,7 @@ import (
 	"github.com/welingtonfr/distrobin/internal/core/cache"
 	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
+	"github.com/welingtonfr/distrobin/internal/version"
 )
 
 type found struct {
@@ -25,14 +26,14 @@ type approvedKey struct {
 type cachedStore struct {
 	Store
 	packages *cache.TTL[string, found]
-	approved *cache.TTL[approvedKey, []Release]
+	approved *cache.TTL[approvedKey, []version.Version]
 }
 
 func newCachedStore(store Store, ttl time.Duration) *cachedStore {
 	return &cachedStore{
 		Store:    store,
 		packages: cache.NewTTL[string, found](ttl),
-		approved: cache.NewTTL[approvedKey, []Release](ttl),
+		approved: cache.NewTTL[approvedKey, []version.Version](ttl),
 	}
 }
 
@@ -47,7 +48,7 @@ func (s *cachedStore) Find(ctx context.Context, identifier string) (uuid.UUID, r
 	return packageID, policy, err
 }
 
-func (s *cachedStore) Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Release, error) {
+func (s *cachedStore) Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]version.Version, error) {
 	key := approvedKey{packageID: packageID, platform: p}
 	if releases, ok := s.approved.Get(key); ok {
 		return releases, nil

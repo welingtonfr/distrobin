@@ -13,18 +13,18 @@ import (
 	"github.com/welingtonfr/distrobin/internal/version"
 )
 
-type fakeVersions struct {
-	Versions
+type oneVersion struct {
+	version.Store
 	status version.Status
 }
 
-func (f fakeVersions) Find(context.Context, uuid.UUID) (version.Version, error) {
+func (f oneVersion) Find(context.Context, uuid.UUID) (version.Version, error) {
 	return version.Version{Status: f.status, StoragePath: "p"}, nil
 }
 
-type fakeFiles struct{ Files }
+type anyLink struct{ version.Files }
 
-func (fakeFiles) DownloadURL(_ context.Context, key, _ string) (string, error) { return key, nil }
+func (anyLink) DownloadURL(_ context.Context, key, _ string) (string, error) { return key, nil }
 
 func TestDownloadNeedsApproval(t *testing.T) {
 	for status, want := range map[version.Status]error{
@@ -32,7 +32,8 @@ func TestDownloadNeedsApproval(t *testing.T) {
 		version.Expired:  version.ErrNotFound,
 		version.Approved: nil,
 	} {
-		service := &Service{versions: fakeVersions{status: status}, files: fakeFiles{}}
+		versions := version.NewService(oneVersion{status: status}, anyLink{}, nil, nil)
+		service := &Service{versions: versions}
 		if _, err := service.DownloadURL(context.Background(), uuid.New()); err != want {
 			t.Errorf("%s: %v, want %v", status, err, want)
 		}

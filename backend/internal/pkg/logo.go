@@ -5,19 +5,12 @@ import (
 	"net/http"
 	"uuid"
 
+	"github.com/welingtonfr/distrobin/internal/core/failure"
 	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/logo"
+	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 )
-
-const maxLogo = logo.MaxSize
-
-var (
-	ErrNoLogoFile  = logo.ErrNoFile
-	ErrInvalidLogo = logo.ErrInvalid
-)
-
-type Files = logo.Files
 
 func uploadKey(packageID uuid.UUID) string { return "uploads/logos/" + packageID.String() }
 
@@ -35,15 +28,11 @@ func (s *Service) CompleteLogo(ctx context.Context, packageID uuid.UUID) (Packag
 		return Package{}, err
 	}
 	key := "logos/" + packageID.String() + "/" + id.New().String()
-	if err := logo.Publish(ctx, s.files, uploadKey(packageID), key); err != nil {
+	err = logo.Complete(ctx, s.files, uploadKey(packageID), key, current.LogoPath, func(ctx context.Context, key string) error {
+		return s.store.SetLogo(ctx, packageID, key)
+	})
+	if err != nil {
 		return Package{}, err
-	}
-	if err := s.store.SetLogo(ctx, packageID, key); err != nil {
-		logo.Remove(ctx, s.files, key)
-		return Package{}, err
-	}
-	if current.LogoPath != "" {
-		logo.Remove(ctx, s.files, current.LogoPath)
 	}
 	return s.store.Find(ctx, packageID)
 }
@@ -60,13 +49,13 @@ func (s *Service) LogoURL(ctx context.Context, packageID uuid.UUID) (string, err
 }
 
 func (c *Controller) LogoUpload(w http.ResponseWriter, r *http.Request) {
-	packageID, ok := pathID(w, r)
+	packageID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	link, err := c.service.LogoUploadURL(r.Context(), packageID)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -74,28 +63,27 @@ func (c *Controller) LogoUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) LogoComplete(w http.ResponseWriter, r *http.Request) {
-	packageID, ok := pathID(w, r)
+	packageID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	updated, err := c.service.CompleteLogo(r.Context(), packageID)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, updated)
 }
 
 func (c *Controller) Logo(w http.ResponseWriter, r *http.Request) {
-	packageID, ok := pathID(w, r)
+	packageID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	link, err := c.service.LogoURL(r.Context(), packageID)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, link, http.StatusFound)
+	response.Redirect(w, r, link)
 }

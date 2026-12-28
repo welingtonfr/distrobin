@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"net/http"
 	"uuid"
 
 	"github.com/alexedwards/argon2id"
@@ -15,20 +16,20 @@ const (
 )
 
 var (
-	ErrInvalidRole = failure.New("invalid_role", "invalid role")
-	ErrOwnRole     = failure.New("own_role", "you cannot change your own role")
-	ErrRoleDenied  = failure.New("role_denied", "only a superadmin can manage superadmins")
-	ErrOwnDelete   = failure.New("own_delete", "you cannot delete your own account")
+	ErrInvalidRole = failure.New("invalid_role", "invalid role", http.StatusBadRequest)
+	ErrOwnRole     = failure.New("own_role", "you cannot change your own role", http.StatusForbidden)
+	ErrRoleDenied  = failure.New("role_denied", "only a superadmin can manage superadmins", http.StatusForbidden)
+	ErrOwnDelete   = failure.New("own_delete", "you cannot delete your own account", http.StatusForbidden)
 
-	ErrInvalidPassword = failure.New("invalid_password", "the new password must have 8 to 128 characters")
-	ErrWrongPassword   = failure.New("wrong_password", "the current password is incorrect")
+	ErrInvalidPassword = failure.New("invalid_password", "the new password must have 8 to 128 characters", http.StatusBadRequest)
+	ErrWrongPassword   = failure.New("wrong_password", "the current password is incorrect", http.StatusBadRequest)
 )
 
 type UserPage struct {
-	Items    []User
-	Total    int
-	Page     int
-	PageSize int
+	Items    []User `json:"items"`
+	Total    int    `json:"total"`
+	Page     int    `json:"page"`
+	PageSize int    `json:"pageSize"`
 }
 
 func (s *Service) ListUsers(ctx context.Context, page int) (UserPage, error) {

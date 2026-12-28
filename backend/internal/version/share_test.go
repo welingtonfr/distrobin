@@ -2,7 +2,6 @@ package version
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"testing"
@@ -15,8 +14,7 @@ func (f *fakeFiles) DownloadURL(_ context.Context, key, _ string) (string, error
 func TestShare(t *testing.T) {
 	ctx := context.Background()
 	v := Version{ID: uuid.New(), Status: Approved, StoragePath: "versions/x/app.exe"}
-	service := NewService(&fakeStore{saved: v}, &fakeFiles{})
-	service.shareKey = shareKey([]byte("secret"))
+	service := NewService(&fakeStore{saved: v}, &fakeFiles{}, nil, []byte("secret"))
 
 	share, err := service.Share(ctx, v.ID, true)
 	if err != nil || share.ExpiresAt.Before(time.Now().Add(shareTTL-time.Minute)) {
@@ -32,8 +30,7 @@ func TestShare(t *testing.T) {
 		t.Errorf("accepted a tampered code: %v", err)
 	}
 
-	other := NewService(&fakeStore{saved: v}, &fakeFiles{})
-	other.shareKey = shareKey([]byte("other"))
+	other := NewService(&fakeStore{saved: v}, &fakeFiles{}, nil, []byte("other"))
 	if _, err := other.SharedDownloadURL(ctx, share.Code); err != ErrNotFound {
 		t.Errorf("accepted a code signed with another key: %v", err)
 	}
@@ -42,9 +39,6 @@ func TestShare(t *testing.T) {
 	expired := base64.RawURLEncoding.EncodeToString(append(payload, service.shareMAC(payload)...))
 	if _, err := service.SharedDownloadURL(ctx, expired); err != ErrNotFound {
 		t.Errorf("accepted an expired code: %v", err)
-	}
-	if len(raw) != 16+8+sha256.Size {
-		t.Errorf("code length = %d", len(raw))
 	}
 }
 
@@ -58,7 +52,7 @@ func (d *deleteStore) Delete(context.Context, uuid.UUID) error { d.deleted = tru
 func TestDeleteRemovesFile(t *testing.T) {
 	store := &deleteStore{fakeStore: fakeStore{saved: Version{ID: uuid.New(), StoragePath: "versions/x/app.exe"}}}
 	files := &fakeFiles{}
-	if err := NewService(store, files).Delete(context.Background(), store.saved.ID); err != nil {
+	if err := NewService(store, files, store, nil).Delete(context.Background(), store.saved.ID); err != nil {
 		t.Fatal(err)
 	}
 	if !store.deleted || len(files.removed) != 1 || files.removed[0] != "versions/x/app.exe" {

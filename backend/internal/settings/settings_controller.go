@@ -1,12 +1,9 @@
 package settings
 
 import (
-	"errors"
-	"log"
 	"net/http"
 
 	"github.com/welingtonfr/distrobin/internal/core/failure"
-	"github.com/welingtonfr/distrobin/internal/core/logo"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 )
@@ -20,7 +17,7 @@ func NewController(service *Service) *Controller {
 }
 
 func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
-	reply(w)(c.service.Get(r.Context()))
+	reply(w, r)(c.service.Get(r.Context()))
 }
 
 func (c *Controller) Update(w http.ResponseWriter, r *http.Request) {
@@ -31,13 +28,13 @@ func (c *Controller) Update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	reply(w)(c.service.Update(r.Context(), body.Name, body.Color))
+	reply(w, r)(c.service.Update(r.Context(), body.Name, body.Color))
 }
 
 func (c *Controller) LogoUpload(w http.ResponseWriter, r *http.Request) {
 	link, err := c.service.LogoUploadURL(r.Context())
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -45,45 +42,28 @@ func (c *Controller) LogoUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) LogoComplete(w http.ResponseWriter, r *http.Request) {
-	reply(w)(c.service.CompleteLogo(r.Context()))
+	reply(w, r)(c.service.CompleteLogo(r.Context()))
 }
 
 func (c *Controller) LogoRemove(w http.ResponseWriter, r *http.Request) {
-	reply(w)(c.service.RemoveLogo(r.Context()))
+	reply(w, r)(c.service.RemoveLogo(r.Context()))
 }
 
 func (c *Controller) Logo(w http.ResponseWriter, r *http.Request) {
 	link, err := c.service.LogoURL(r.Context())
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, link, http.StatusFound)
+	response.Redirect(w, r, link)
 }
 
-func reply(w http.ResponseWriter) func(Settings, error) {
+func reply(w http.ResponseWriter, r *http.Request) func(Settings, error) {
 	return func(s Settings, err error) {
 		if err != nil {
-			fail(w, err)
+			failure.Write(w, r, err)
 			return
 		}
 		response.JSON(w, http.StatusOK, s)
 	}
-}
-
-func fail(w http.ResponseWriter, err error) {
-	for target, status := range map[error]int{
-		ErrInvalidInput: http.StatusBadRequest,
-		logo.ErrInvalid: http.StatusBadRequest,
-		logo.ErrNoFile:  http.StatusConflict,
-		ErrNoLogo:       http.StatusNotFound,
-	} {
-		if errors.Is(err, target) {
-			failure.Write(w, status, target)
-			return
-		}
-	}
-	log.Printf("configurações: %v", err)
-	failure.Write(w, http.StatusInternalServerError, failure.Internal)
 }

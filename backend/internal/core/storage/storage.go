@@ -1,4 +1,3 @@
-// Package storage guarda arquivos em um serviço compatível com S3 (AWS S3, Cloudflare R2, MinIO).
 package storage
 
 import (
@@ -44,7 +43,6 @@ func FromEnv(getenv func(string) string) (*S3, error) {
 	return &S3{client: client, bucket: bucket, cdn: cdn}, nil
 }
 
-// UploadURL gera um link temporário para o cliente enviar o arquivo direto ao bucket.
 func (s *S3) UploadURL(ctx context.Context, key string) (string, error) {
 	link, err := s.client.PresignedPutObject(ctx, s.bucket, key, time.Hour)
 	if err != nil {
@@ -53,7 +51,6 @@ func (s *S3) UploadURL(ctx context.Context, key string) (string, error) {
 	return link.String(), nil
 }
 
-// Copy copia o objeto e devolve o tamanho da cópia.
 func (s *S3) Copy(ctx context.Context, from, to string) (int64, error) {
 	_, err := s.client.CopyObject(ctx,
 		minio.CopyDestOptions{Bucket: s.bucket, Object: to},
@@ -85,7 +82,6 @@ func (s *S3) Remove(ctx context.Context, key string) error {
 	return s.client.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{})
 }
 
-// DownloadURL gera um link temporário, para o binário não passar pela API.
 func (s *S3) DownloadURL(ctx context.Context, key, filename string) (string, error) {
 	if s.cdn != nil {
 		return s.cdn.sign(key, 5*time.Minute)

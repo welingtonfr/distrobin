@@ -1,4 +1,3 @@
-// Package settings guarda a marca da instalação (white-label).
 package settings
 
 import (

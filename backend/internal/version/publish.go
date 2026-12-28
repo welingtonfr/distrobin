@@ -1,15 +1,14 @@
 package version
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"net/http"
 
 	"uuid"
 
-	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/failure"
+	"github.com/welingtonfr/distrobin/internal/core/id"
 	"github.com/welingtonfr/distrobin/internal/core/request"
 	"github.com/welingtonfr/distrobin/internal/core/response"
 	"github.com/welingtonfr/distrobin/internal/platform"
@@ -17,16 +16,19 @@ import (
 )
 
 func (s *Service) Publish(ctx context.Context, v Version) (Version, string, error) {
+	if err := v.normalize(); err != nil {
+		return Version{}, "", err
+	}
 	created, link, err := s.Create(ctx, v)
 	if !errors.Is(err, ErrTagTaken) {
 		return created, link, err
 	}
-	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, cmp.Or(v.Arch, platform.Universal), formatOf(v.Filename), v.Tag)
+	existing, findErr := s.store.FindByTag(ctx, v.PackageID, v.Platform, v.Arch, v.Format, v.Tag)
 	if findErr != nil || existing.Status != Uploading || existing.KeyID == "" {
 		return Version{}, "", err
 	}
 	existing.StoragePath = existing.uploadPath(id.New().String())
-	existing.Filename, existing.Changelog = cleanName(v.Filename), v.Changelog
+	existing.Filename, existing.Changelog = v.Filename, v.Changelog
 	existing.KeyID, existing.UploadedBy, existing.Stable = v.KeyID, v.UploadedBy, v.Stable
 	link, err = s.files.UploadURL(ctx, existing.StoragePath)
 	if err != nil {
@@ -39,7 +41,7 @@ func (s *Service) Publish(ctx context.Context, v Version) (Version, string, erro
 }
 
 func (s *Service) Identifier(ctx context.Context, packageID uuid.UUID) (string, error) {
-	policy, err := s.store.UpdatePolicy(ctx, packageID)
+	policy, err := s.policies.Policy(ctx, packageID)
 	return policy.Identifier, err
 }
 
@@ -51,11 +53,11 @@ func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t pu
 	if v.PackageID != t.PackageID || v.KeyID != t.ID.String() {
 		return Version{}, ErrNotFound
 	}
-	done, err := s.CompleteSigned(ctx, versionID, signature)
+	done, err := s.Complete(ctx, versionID, signature)
 	if err != nil || !t.AutoApprove {
 		return done, err
 	}
-	policy, err := s.store.UpdatePolicy(ctx, t.PackageID)
+	policy, err := s.policies.Policy(ctx, t.PackageID)
 	if err != nil || policy.Enabled {
 		return done, err
 	}
@@ -65,7 +67,7 @@ func (s *Service) CompletePublish(ctx context.Context, versionID uuid.UUID, t pu
 func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 	t, ok := publishkey.Current(r.Context())
 	if !ok {
-		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
 	body, ok := request.Decode[struct {
@@ -84,12 +86,12 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 		PackageID: t.PackageID, UploadedBy: t.CreatedBy, KeyID: t.ID.String(),
 	})
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	identifier, err := c.service.Identifier(r.Context(), t.PackageID)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -97,28 +99,27 @@ func (c *Controller) Publish(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) PublishComplete(w http.ResponseWriter, r *http.Request) {
-	versionID, ok := pathID(w, r)
+	versionID, ok := request.ID(w, r, ErrNotFound)
 	if !ok {
 		return
 	}
 	t, ok := publishkey.Current(r.Context())
 	if !ok {
-		failure.Write(w, http.StatusUnauthorized, failure.Unauthenticated)
+		failure.Write(w, r, failure.Unauthenticated)
 		return
 	}
-	var body struct {
+	type completion struct {
 		Signature string `json:"signature"`
 	}
+	var body completion
 	if r.ContentLength != 0 {
-		if body, ok = request.Decode[struct {
-			Signature string `json:"signature"`
-		}](w, r); !ok {
+		if body, ok = request.Decode[completion](w, r); !ok {
 			return
 		}
 	}
 	v, err := c.service.CompletePublish(r.Context(), versionID, t, body.Signature)
 	if err != nil {
-		fail(w, err)
+		failure.Write(w, r, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, v)

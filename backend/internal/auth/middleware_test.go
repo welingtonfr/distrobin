@@ -24,7 +24,7 @@ func TestRequire(t *testing.T) {
 	for role, want := range map[Role]int{Guest: 403, Tester: 403, Admin: 200, Superadmin: 200} {
 		user := User{ID: id.New(), Email: string(role), Role: role}
 		store[user.Email] = user
-		token, err := issuer.Issue(user.ID, role)
+		token, err := issuer.Issue(user.ID)
 		if err != nil {
 			t.Fatal(err)
 		}

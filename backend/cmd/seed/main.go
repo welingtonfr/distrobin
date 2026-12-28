@@ -1,9 +1,7 @@
-// Comando seed cria o primeiro superadmin, já que o cadastro pela API exige um admin.
 package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"os"
 
@@ -25,10 +23,10 @@ func main() {
 		log.Fatal(err)
 	}
 	created, err := service.Bootstrap(ctx, os.Getenv("ADMIN_NAME"), os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
-	if err != nil && !errors.Is(err, auth.ErrEmailTaken) {
+	if err != nil {
 		log.Fatalf("criar superadmin (ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD): %v", err)
 	}
-	if created && err == nil {
+	if created {
 		log.Print("superadmin criado")
 		return
 	}

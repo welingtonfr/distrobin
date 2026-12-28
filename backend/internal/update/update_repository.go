@@ -10,7 +10,6 @@ import (
 
 	"github.com/welingtonfr/distrobin/internal/core/db"
 	"github.com/welingtonfr/distrobin/internal/core/release"
-	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
 type PostgresStore struct {
@@ -22,26 +21,33 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (s *PostgresStore) Find(ctx context.Context, identifier string) (uuid.UUID, release.Policy, error) {
-	var packageID string
+	var packageID uuid.UUID
 	var policy release.Policy
 	err := s.pool.QueryRow(ctx,
-		`SELECT id::text, updates_enabled, public_key, identifier FROM packages
+		`SELECT id, updates_enabled, public_key, identifier FROM packages
 		WHERE identifier = $1 AND identifier <> '' AND deleted_at IS NULL`, identifier).
 		Scan(&packageID, &policy.Enabled, &policy.PublicKey, &policy.Identifier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.UUID{}, policy, ErrUnavailable
 	}
-	if err != nil {
-		return uuid.UUID{}, policy, err
+	return packageID, policy, err
+}
+
+func (s *PostgresStore) Policy(ctx context.Context, packageID uuid.UUID) (release.Policy, error) {
+	var policy release.Policy
+	err := s.pool.QueryRow(ctx,
+		`SELECT updates_enabled, public_key, identifier FROM packages WHERE id = $1 AND deleted_at IS NULL`, packageID).
+		Scan(&policy.Enabled, &policy.PublicKey, &policy.Identifier)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return policy, release.ErrUnknownPackage
 	}
-	parsed, err := uuid.Parse(packageID)
-	return parsed, policy, err
+	return policy, err
 }
 
 func (s *PostgresStore) SavePolicy(ctx context.Context, packageID uuid.UUID, policy release.Policy) error {
 	tag, err := s.pool.Exec(ctx,
 		`UPDATE packages SET updates_enabled = $2, public_key = $3, identifier = $4, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
-		packageID.String(), policy.Enabled, policy.PublicKey, policy.Identifier)
+		packageID, policy.Enabled, policy.PublicKey, policy.Identifier)
 	if db.Is(err, db.UniqueViolation) {
 		return ErrIdentifierTaken
 	}
@@ -49,15 +55,4 @@ func (s *PostgresStore) SavePolicy(ctx context.Context, packageID uuid.UUID, pol
 		return ErrUnavailable
 	}
 	return err
-}
-
-func (s *PostgresStore) Approved(ctx context.Context, packageID uuid.UUID, p platform.Platform) ([]Release, error) {
-	rows, err := s.pool.Query(ctx,
-		`SELECT tag, arch, changelog, filename, storage_path, sha256, signature, size, format, stable FROM versions
-		WHERE package_id = $1 AND platform = $2 AND status = 'approved' AND deleted_at IS NULL ORDER BY id DESC`,
-		packageID.String(), string(p))
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[Release])
 }

@@ -22,7 +22,7 @@ func NewPostgresUsers(pool *pgxpool.Pool) *PostgresUsers {
 func (p *PostgresUsers) Create(ctx context.Context, u User) error {
 	_, err := p.pool.Exec(ctx,
 		`INSERT INTO users (id, name, email, password_hash, role) VALUES ($1, $2, $3, $4, $5)`,
-		u.ID.String(), u.Name, u.Email, u.PasswordHash, string(u.Role))
+		u.ID, u.Name, u.Email, u.PasswordHash, string(u.Role))
 	if db.Is(err, db.UniqueViolation) {
 		return ErrEmailTaken
 	}
@@ -34,7 +34,7 @@ func (p *PostgresUsers) FindByEmail(ctx context.Context, email string) (User, er
 }
 
 func (p *PostgresUsers) FindByID(ctx context.Context, userID uuid.UUID) (User, error) {
-	return p.findOne(ctx, `id = $1`, userID.String())
+	return p.findOne(ctx, `id = $1`, userID)
 }
 
 func (p *PostgresUsers) List(ctx context.Context, limit, offset int) ([]User, int, error) {
@@ -43,19 +43,14 @@ func (p *PostgresUsers) List(ctx context.Context, limit, offset int) ([]User, in
 		return nil, 0, err
 	}
 	rows, err := p.pool.Query(ctx,
-		`SELECT id::text, name, email, role FROM users WHERE deleted_at IS NULL
+		`SELECT id, name, email, role FROM users WHERE deleted_at IS NULL
 		ORDER BY lower(name), id LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
 	users, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (User, error) {
 		var u User
-		var userID string
-		if err := row.Scan(&userID, &u.Name, &u.Email, &u.Role); err != nil {
-			return User{}, err
-		}
-		var err error
-		u.ID, err = uuid.Parse(userID)
+		err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role)
 		return u, err
 	})
 	return users, total, err
@@ -64,7 +59,7 @@ func (p *PostgresUsers) List(ctx context.Context, limit, offset int) ([]User, in
 func (p *PostgresUsers) UpdateRole(ctx context.Context, userID uuid.UUID, role Role) error {
 	tag, err := p.pool.Exec(ctx,
 		`UPDATE users SET role = $2, updated_at = now() WHERE id = $1 AND deleted_at IS NULL`,
-		userID.String(), string(role))
+		userID, string(role))
 	if err != nil {
 		return err
 	}
@@ -83,7 +78,7 @@ func (p *PostgresUsers) Delete(ctx context.Context, userID uuid.UUID) error {
 }
 
 func (p *PostgresUsers) touch(ctx context.Context, query string, userID uuid.UUID, args ...any) error {
-	tag, err := p.pool.Exec(ctx, query, append([]any{userID.String()}, args...)...)
+	tag, err := p.pool.Exec(ctx, query, append([]any{userID}, args...)...)
 	if err != nil {
 		return err
 	}
@@ -94,18 +89,13 @@ func (p *PostgresUsers) touch(ctx context.Context, query string, userID uuid.UUI
 }
 
 // where é sempre uma constante deste arquivo; o valor vai como parâmetro.
-func (p *PostgresUsers) findOne(ctx context.Context, where, value string) (User, error) {
+func (p *PostgresUsers) findOne(ctx context.Context, where string, value any) (User, error) {
 	var u User
-	var userID string
 	err := p.pool.QueryRow(ctx,
-		`SELECT id::text, name, email, password_hash, role FROM users WHERE deleted_at IS NULL AND `+where, value).
-		Scan(&userID, &u.Name, &u.Email, &u.PasswordHash, &u.Role)
+		`SELECT id, name, email, password_hash, role FROM users WHERE deleted_at IS NULL AND `+where, value).
+		Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrUserNotFound
 	}
-	if err != nil {
-		return User{}, err
-	}
-	u.ID, err = uuid.Parse(userID)
 	return u, err
 }
