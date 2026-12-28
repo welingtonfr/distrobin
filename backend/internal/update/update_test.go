@@ -46,7 +46,7 @@ func TestCheck(t *testing.T) {
 	signed := func(tag string, arch platform.Arch) version.Version {
 		artifact := release.Artifact{Identifier: identifier, Version: tag, Platform: "linux", Arch: string(arch), SHA256: "abc"}
 		return version.Version{
-			Tag: tag, Arch: arch, SHA256: "abc", StoragePath: tag + "-" + string(arch),
+			Tag: tag, Platform: platform.Linux, Arch: arch, SHA256: "abc", StoragePath: tag + "-" + string(arch),
 			Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(private, artifact.Message())),
 		}
 	}

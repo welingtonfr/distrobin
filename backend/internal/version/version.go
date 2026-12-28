@@ -12,6 +12,7 @@ import (
 	"uuid"
 
 	"github.com/welingtonfr/distrobin/internal/core/id"
+	"github.com/welingtonfr/distrobin/internal/core/release"
 	"github.com/welingtonfr/distrobin/internal/platform"
 )
 
