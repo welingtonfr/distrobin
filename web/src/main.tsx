@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { errorMessage } from '@/shared/api'
+import { embedTheme } from '@/shared/embed'
 import App from './app/App'
 import './i18n'
 import './index.css'
@@ -29,7 +30,7 @@ const client: QueryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="system" forcedTheme={embedTheme} disableTransitionOnChange>
       <QueryClientProvider client={client}>
         <BrowserRouter>
           <App />

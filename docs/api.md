@@ -47,6 +47,20 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `POST /packages/{id}/logo/complete` | admin | |
 | `PUT /packages/{id}/updates` | admin | `enabled`, `identifier`, `publicKey` |
 
+## Embedding
+
+Query `token` is required. See [Embedding](embedding.md).
+
+| Route | Returns |
+|---|---|
+| `GET /embed/packages` | Packages with an approved version |
+| `GET /embed/packages/{id}` | One of them |
+| `GET /embed/packages/{id}/logo` | Redirects to the logo |
+| `GET /embed/packages/{id}/versions` | The stable and latest approved files |
+| `GET /embed/versions/{id}/download` | Redirects to an approved file |
+
+Errors: `catalog_unavailable` (404, embedding is off) and `embed_token_invalid` (401).
+
 ## Versions
 
 | Route | Who | Body |

@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/welingtonfr/distrobin/internal/auth"
+	"github.com/welingtonfr/distrobin/internal/catalog"
 	"github.com/welingtonfr/distrobin/internal/category"
 	"github.com/welingtonfr/distrobin/internal/core/ratelimit"
 	"github.com/welingtonfr/distrobin/internal/core/storage"
@@ -97,6 +98,19 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	updates := update.NewModule(pool, files, cacheTTL).Controller
 	mux.HandleFunc("GET /updates/{identifier}", updateChecks.Limit(updates.Check))
 	mux.HandleFunc("PUT /packages/{id}/updates", admin(updates.SavePolicy))
+
+	embedSecret, err := embedKey(os.Getenv("EMBED_SECRET"), os.Getenv("JWT_SECRET"))
+	if err != nil {
+		return err
+	}
+	embed := catalog.NewModule(pool, files, embedSecret).Controller
+	visitors := ratelimit.New(600, time.Minute, ipHeader)
+	visitor := func(h http.HandlerFunc) http.HandlerFunc { return visitors.Limit(embed.Guard(h)) }
+	mux.HandleFunc("GET /embed/packages", visitor(embed.Packages))
+	mux.HandleFunc("GET /embed/packages/{id}", visitor(embed.Package))
+	mux.HandleFunc("GET /embed/packages/{id}/logo", visitor(embed.Logo))
+	mux.HandleFunc("GET /embed/packages/{id}/versions", visitor(embed.Builds))
+	mux.HandleFunc("GET /embed/versions/{id}/download", visitor(embed.Download))
 
 	keys := publishkey.NewModule(pool).Controller
 	mux.HandleFunc("GET /packages/{id}/keys", admin(keys.List))

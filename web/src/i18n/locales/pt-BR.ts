@@ -49,6 +49,8 @@ export const ptBR: typeof en = {
     invalid_signature: 'A assinatura não confere com o arquivo e a chave pública do pacote.',
     signed_tag: 'A tag de uma versão assinada não pode mudar.',
     not_approved: 'Só uma versão aprovada pode ser marcada como estável.',
+    catalog_unavailable: 'A incorporação não está ativada.',
+    embed_token_invalid: 'Seu acesso expirou ou é inválido. Recarregue a página.',
     invalid_identifier: 'O identificador deve ter o formato com.empresa.app.',
     identifier_taken: 'Outro pacote já usa esse identificador.',
   },
@@ -146,6 +148,9 @@ export const ptBR: typeof en = {
     image: 'Imagem (PNG, JPEG ou WebP, até 1 MB)',
     updated: 'Logo atualizado',
     uploadFailed: 'O envio da imagem para o armazenamento falhou.',
+  },
+  catalog: {
+    back: 'Todos os pacotes',
   },
   versions: {
     main: 'Principal',

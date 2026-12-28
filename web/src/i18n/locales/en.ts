@@ -47,6 +47,8 @@ export const en = {
     invalid_signature: 'The signature does not match the file and the package public key.',
     signed_tag: 'The tag of a signed version cannot change.',
     not_approved: 'Only an approved version can be marked as stable.',
+    catalog_unavailable: 'Embedding is not enabled.',
+    embed_token_invalid: 'Your access has expired or is invalid. Reload the page.',
     invalid_identifier: 'The identifier must look like com.company.app.',
     identifier_taken: 'Another package already uses this identifier.',
   },
@@ -144,6 +146,9 @@ export const en = {
     image: 'Image (PNG, JPEG or WebP, up to 1 MB)',
     updated: 'Logo updated',
     uploadFailed: 'Uploading the image to storage failed.',
+  },
+  catalog: {
+    back: 'All packages',
   },
   versions: {
     main: 'Overview',
