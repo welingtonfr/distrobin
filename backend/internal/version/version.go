@@ -68,6 +68,12 @@ func validSize(size int64) bool {
 	return size > 0 && size <= maxSize
 }
 
+func (v Version) Artifact(identifier string) release.Artifact {
+	return release.Artifact{
+		Identifier: identifier, Version: v.Tag, Platform: string(v.Platform), Arch: string(v.Arch), SHA256: v.SHA256,
+	}
+}
+
 func (v *Version) normalize() error {
 	v.Tag = strings.TrimSpace(v.Tag)
 	v.Filename = cleanName(v.Filename)

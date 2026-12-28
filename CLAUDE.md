@@ -27,7 +27,7 @@ There are no frontend tests. Backend tests use in-memory stores and need no data
 
 ## Backend
 
-Each domain under `internal/` is a module with the same layering: `Controller` (HTTP) → `Service` (rules) → `Store` interface → Postgres implementation, wired by `NewModule` in `module.go`. Tests replace the store with an in-memory one. A module's tables are queried only by that module; others receive its service or store as an interface (`catalog` uses the package, category and version services; `update` reads approved versions from the version store).
+Each domain under `internal/` is a module with the same layering: `Controller` (HTTP) → `Service` (rules) → `Store` interface → Postgres implementation, wired by `NewModule` in `module.go`. Tests replace the store with an in-memory one. Modules receive each other as interfaces (`catalog` uses the package, category and version services; `update` reads approved versions from the version store). Some SQL still crosses tables, so check it when changing a schema: `pkg` computes `LatestTag` from `versions` and locks `categories`; `update` reads and writes the policy columns of `packages`; `publishkey` joins `packages` and `users`; `version` locks `packages`; `core/db` soft delete checks child tables.
 
 - All routes and their role guards are declared in `cmd/api/routes.go`. Authorization that depends on the target (such as who may change whose role) lives in the service.
 - Two kinds of authentication: a session cookie (JWT, user reloaded from the database on every request) and per-package publish keys (`internal/publishkey`), only for `/publish/*`. `scripts/publish.sh` and `actions/publish` are the clients of the latter.

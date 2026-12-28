@@ -100,7 +100,7 @@ func (s *Service) Check(ctx context.Context, q Query) (Result, error) {
 	if !found {
 		return Result{}, nil
 	}
-	return s.describe(ctx, q, policy, newest)
+	return s.describe(ctx, policy, newest)
 }
 
 func newestFor(q Query, candidates []version.Version) (version.Version, bool) {
@@ -145,12 +145,9 @@ func compatible(q Query, c version.Version) bool {
 		(!release.Prerelease(c.Tag) || release.Prerelease(q.Current))
 }
 
-func (s *Service) describe(ctx context.Context, q Query, policy release.Policy, r version.Version) (Result, error) {
+func (s *Service) describe(ctx context.Context, policy release.Policy, r version.Version) (Result, error) {
 	result := Result{Update: true, Version: r.Tag, Changelog: r.Changelog}
-	artifact := release.Artifact{
-		Identifier: policy.Identifier, Version: r.Tag, Platform: string(q.Platform), Arch: string(r.Arch), SHA256: r.SHA256,
-	}
-	if !release.Verify(policy.PublicKey, artifact, r.Signature) {
+	if !release.Verify(policy.PublicKey, r.Artifact(policy.Identifier), r.Signature) {
 		return result, nil
 	}
 	link, err := s.files.DownloadURL(ctx, r.StoragePath, r.Filename)
