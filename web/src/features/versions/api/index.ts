@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { api } from '@/shared/api'
 
@@ -21,9 +21,13 @@ export type Version = {
   uploadedBy: string
   packageId: string
   status: Status
+  stable: boolean
 }
 
 type Share = { code: string; expiresAt: string }
+
+export const formatSize = (bytes: number, language: string) =>
+  new Intl.NumberFormat(language, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 2 }).format(bytes / 1024 ** 2)
 
 export async function shareLink(versionId: string) {
   const share = await api.post(`versions/${versionId}/share`).json<Share>()
@@ -44,6 +48,13 @@ export function useVersions(packageId: string) {
         .json<VersionPage>(),
     getNextPageParam: (last) => last.next,
     select: (data) => data.pages.flatMap((page) => page.items),
+  })
+}
+
+export function useHighlights(packageId: string) {
+  return useQuery({
+    queryKey: ['highlights', packageId],
+    queryFn: () => api.get(`packages/${packageId}/versions/highlights`).json<Version[]>(),
   })
 }
 

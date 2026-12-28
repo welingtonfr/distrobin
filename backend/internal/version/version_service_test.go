@@ -120,3 +120,27 @@ func TestUploadFlow(t *testing.T) {
 		t.Errorf("plataforma inválida: %v", err)
 	}
 }
+
+func (f *fakeStore) SetStable(_ context.Context, _ Version, stable bool) error {
+	f.saved.Stable = stable
+	return nil
+}
+
+func TestStableNeedsApproval(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeStore{saved: Version{Status: Waiting}}
+	service := NewService(store, &fakeFiles{})
+
+	if _, err := service.SetStable(ctx, uuid.New(), true); err != ErrNotApproved {
+		t.Errorf("marked a version that is not approved: %v", err)
+	}
+	store.saved.Status = Approved
+	v, err := service.SetStable(ctx, uuid.New(), true)
+	if err != nil || !v.Stable {
+		t.Errorf("did not mark: %+v %v", v, err)
+	}
+	store.saved.Status = Expired
+	if v, err = service.SetStable(ctx, uuid.New(), false); err != nil || v.Stable {
+		t.Errorf("did not unmark: %+v %v", v, err)
+	}
+}

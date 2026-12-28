@@ -52,6 +52,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | Route | Who | Body |
 |---|---|---|
 | `GET /packages/{id}/versions` | guest | query `limit` (tags per page, default 50, max 100) and `before` (cursor: the lowest version id of the last tag returned). Returns `{ "items": [...], "next": "..." }`; pass `next` as `before` to get the following page, and it is absent on the last one. A page holds every file of its tags |
+| `GET /packages/{id}/versions/highlights` | guest | One approved file for each platform, architecture and extension: the stable one, or else the latest uploaded. When the latest uploaded is not the stable one, both are returned, stable first |
 | `GET /versions/{id}` | guest | |
 | `GET /versions/{id}/download` | guest | |
 | `POST /versions/{id}/share` | guest | Returns `{code, expiresAt}`, valid for 7 days |
@@ -60,6 +61,7 @@ The column **Who** below is the minimum [role](users-and-roles.md).
 | `POST /versions/{id}/complete` | tester | |
 | `PUT /versions/{id}` | tester | `tag`, `changelog` |
 | `PATCH /versions/{id}/status` | tester | `status` |
+| `PUT /versions/{id}/stable` | tester | `stable` (boolean). Applies to every file with the same tag. Only approved versions can be marked |
 | `DELETE /versions/{id}` | admin | |
 
 Guests only get approved versions.
@@ -79,7 +81,7 @@ Logos follow the same three steps.
 | `GET /packages/{id}/keys` | admin | |
 | `POST /packages/{id}/keys` | admin | `name`, `days` (1 to 365), `neverExpires` (replaces `days`), `autoApprove`. `expiresAt` is `null` when it never expires |
 | `DELETE /keys/{id}` | admin | |
-| `POST /publish/versions` | publish key | `tag`, `platform`, `arch`, `filename`, `changelog` |
+| `POST /publish/versions` | publish key | `tag`, `platform`, `arch`, `filename`, `changelog`, `stable` (optional) |
 | `POST /publish/versions/{id}/complete` | publish key | `signature`, optional |
 
 `POST /publish/versions` also returns the `identifier` of the package, which is part of the [signed message](app-updates.md#verify-before-installing).

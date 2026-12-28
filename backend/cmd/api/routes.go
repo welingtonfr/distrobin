@@ -78,6 +78,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("POST /packages/{id}/logo/complete", admin(packages.LogoComplete))
 
 	mux.HandleFunc("GET /packages/{id}/versions", guest(versions.List))
+	mux.HandleFunc("GET /packages/{id}/versions/highlights", guest(versions.Highlights))
 	mux.HandleFunc("POST /packages/{id}/versions", testers(versions.Create))
 	mux.HandleFunc("POST /versions/{id}/complete", testers(versions.Complete))
 	mux.HandleFunc("GET /versions/{id}", guest(versions.Find))
@@ -86,6 +87,7 @@ func registerRoutes(mux *http.ServeMux, pool *pgxpool.Pool, issuer *auth.Issuer,
 	mux.HandleFunc("GET /share/{code}", updateChecks.Limit(versions.Shared))
 	mux.HandleFunc("PUT /versions/{id}", testers(versions.Update))
 	mux.HandleFunc("PATCH /versions/{id}/status", testers(versions.SetStatus))
+	mux.HandleFunc("PUT /versions/{id}/stable", testers(versions.SetStable))
 	mux.HandleFunc("DELETE /versions/{id}", admin(versions.Delete))
 
 	cacheTTL, err := update.CacheTTL(os.Getenv("UPDATE_CACHE_TTL"))

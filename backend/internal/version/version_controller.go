@@ -37,6 +37,38 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, page)
 }
 
+func (c *Controller) Highlights(w http.ResponseWriter, r *http.Request) {
+	packageID, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	versions, err := c.service.Highlights(r.Context(), packageID)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	response.JSON(w, http.StatusOK, versions)
+}
+
+func (c *Controller) SetStable(w http.ResponseWriter, r *http.Request) {
+	versionID, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	body, ok := request.Decode[struct {
+		Stable bool `json:"stable"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	v, err := c.service.SetStable(r.Context(), versionID, body.Stable)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	response.JSON(w, http.StatusOK, v)
+}
+
 func (c *Controller) Find(w http.ResponseWriter, r *http.Request) {
 	versionID, ok := pathID(w, r)
 	if !ok {
@@ -214,6 +246,7 @@ func fail(w http.ResponseWriter, err error) {
 		ErrNotSemver:         http.StatusBadRequest,
 		ErrInvalidSignature:  http.StatusBadRequest,
 		ErrSignedTag:         http.StatusConflict,
+		ErrNotApproved:       http.StatusConflict,
 		ErrNotFound:          http.StatusNotFound,
 	} {
 		if errors.Is(err, target) {

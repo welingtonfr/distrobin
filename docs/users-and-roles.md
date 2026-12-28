@@ -7,7 +7,7 @@ There is no public sign-up. The first `superadmin` is created by the API on star
 | Role | Can |
 |---|---|
 | `guest` | See all packages, see and download approved versions |
-| `tester` | Also see versions in any status, upload, edit, approve, refuse and expire them |
+| `tester` | Also see versions in any status, upload, edit, approve, refuse, expire and [mark them as stable](versions.md#overview-and-stable-versions) |
 | `admin` | Also manage categories, packages, publish keys and update settings, delete versions, register users and change roles |
 | `superadmin` | Also change the [branding](branding.md) |
 

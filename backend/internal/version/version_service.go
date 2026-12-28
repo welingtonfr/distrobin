@@ -25,11 +25,14 @@ var (
 	ErrNotSemver         = failure.New("not_semver", "packages with updates enabled need a semantic version tag, such as 1.2.0")
 	ErrInvalidSignature  = failure.New("invalid_signature", "the signature does not match the file and the package public key")
 	ErrSignedTag         = failure.New("signed_tag", "the tag of a signed version cannot change")
+	ErrNotApproved       = failure.New("not_approved", "only an approved version can be marked as stable")
 )
 
 type Store interface {
 	List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error)
 	Find(ctx context.Context, versionID uuid.UUID) (Version, error)
+	Highlights(ctx context.Context, packageID uuid.UUID) ([]Version, error)
+	SetStable(ctx context.Context, v Version, stable bool) error
 	Create(ctx context.Context, v Version) error
 	Update(ctx context.Context, v Version) error
 	UpdateStatus(ctx context.Context, versionID uuid.UUID, from, to Status) error
@@ -185,6 +188,24 @@ func (s *Service) SetStatus(ctx context.Context, versionID uuid.UUID, next Statu
 		return Version{}, ErrInvalidTransition
 	}
 	if err := s.store.UpdateStatus(ctx, versionID, from, next); err != nil {
+		return Version{}, err
+	}
+	return s.store.Find(ctx, versionID)
+}
+
+func (s *Service) Highlights(ctx context.Context, packageID uuid.UUID) ([]Version, error) {
+	return s.store.Highlights(ctx, packageID)
+}
+
+func (s *Service) SetStable(ctx context.Context, versionID uuid.UUID, stable bool) (Version, error) {
+	v, err := s.store.Find(ctx, versionID)
+	if err != nil {
+		return Version{}, err
+	}
+	if stable && v.Status != Approved {
+		return Version{}, ErrNotApproved
+	}
+	if err := s.store.SetStable(ctx, v, stable); err != nil {
 		return Version{}, err
 	}
 	return s.store.Find(ctx, versionID)

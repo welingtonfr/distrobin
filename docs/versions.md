@@ -43,6 +43,20 @@ uploading → waiting → approved → expired
 
 To publish a refused or expired tag again, an admin has to delete the version first.
 
+## Overview and stable versions
+
+The package page opens on **Overview**, with one card for each platform that has an approved version and the card of your system in front. It shows the stable version or, when none is marked, the latest uploaded one that is approved. Each file has its own **Download** and **Share link**. The full history is under **Versions**.
+
+![Overview of a package](images/overview.png)
+
+If a version was uploaded after the stable one and is approved, the card also offers it as a newer version.
+
+Testers and admins mark an approved version with **Mark as stable**. The mark applies to every file with the same tag: files still waiting for review, or uploaded later, become stable when approved. For each combination of platform, architecture and file extension there is one stable file, so a combination that the new tag does not have keeps the previous one. Unmarking a tag unmarks all of its files. Expiring a version, or changing its tag, removes its mark.
+
+A [pipeline](publishing.md) can ask for the mark with `stable`. It takes effect when the version is approved, and until then the version shows **Stable on approval**.
+
+The [update check](app-updates.md) offers the stable version instead of higher ones.
+
 ## Download
 
 **Download** redirects to a link that is valid for 5 minutes. Guests can only download approved versions.

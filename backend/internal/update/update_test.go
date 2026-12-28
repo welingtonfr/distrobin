@@ -97,3 +97,18 @@ func TestCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestStableWinsOverNewer(t *testing.T) {
+	stable := Release{Version: "1.5.0", Arch: platform.Universal, Stable: true}
+	newer := Release{Version: "2.0.0", Arch: platform.X64}
+	for current, want := range map[string]string{"1.0.0": "1.5.0", "1.5.0": "", "1.8.0": ""} {
+		got, _ := newestFor(Query{Arch: platform.X64, Current: current}, []Release{newer, stable})
+		if got.Version != want {
+			t.Errorf("from %s got %q, want %q", current, got.Version, want)
+		}
+	}
+	got, _ := newestFor(Query{Arch: platform.ARM64, Current: "1.0.0"}, []Release{{Version: "1.2.0", Arch: platform.ARM64}, {Version: "1.1.0", Arch: platform.X64, Stable: true}})
+	if got.Version != "1.2.0" {
+		t.Errorf("a stable for another arch hid the update: %q", got.Version)
+	}
+}

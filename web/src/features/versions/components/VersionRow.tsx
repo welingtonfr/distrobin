@@ -1,6 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,7 +6,8 @@ import { canTest, isAdmin, useUser } from '@/features/auth/api'
 import { api } from '@/shared/api'
 import { Field, FormDialog } from '@/shared/components/form'
 import { useAction } from '@/shared/hooks/useAction'
-import { platforms, shareLink, type Status, type Version } from '../api'
+import { formatSize, platforms, type Status, type Version } from '../api'
+import { useShare } from '../hooks/useShare'
 import { PlatformIcon } from './PlatformIcon'
 
 const statusColor: Record<Status, string> = {
@@ -33,18 +32,8 @@ export function VersionRow({ version }: { version: Version }) {
   const complete = useAction(() => api.post(`${url}/complete`, { timeout: false }), t('versions.uploadConfirmed'))
   const edit = useAction((data: FormData) => api.put(url, { json: Object.fromEntries(data) }), t('versions.saved'))
   const remove = useAction(() => api.delete(url), t('versions.deleted'))
-  const share = useMutation({
-    mutationFn: () => shareLink(version.id),
-    onSuccess: async (link) => {
-      const date = link.expiresAt.toLocaleString(i18n.language)
-      try {
-        await navigator.clipboard.writeText(link.url)
-        toast.success(t('versions.shareCopied', { date }))
-      } catch {
-        toast(t('versions.shareReady', { date }), { description: link.url, duration: Infinity, closeButton: true })
-      }
-    },
-  })
+  const stable = useAction((next: boolean) => api.put(`${url}/stable`, { json: { stable: next } }), t('versions.stableUpdated'))
+  const share = useShare(version.id)
 
   return (
     <article className="grid gap-4 border-b py-6 sm:grid-cols-[12rem_1fr]">
@@ -60,13 +49,20 @@ export function VersionRow({ version }: { version: Version }) {
           <span aria-hidden className={`size-2.5 ${statusColor[version.status]}`} />
           {t(`versions.status.${version.status}`)}
         </p>
+        {version.stable && (
+          <p
+            className={`inline-block px-2 py-0.5 text-xs uppercase ${version.status === 'approved' ? 'bg-primary text-primary-foreground' : 'border text-muted-foreground'}`}
+          >
+            {t(version.status === 'approved' ? 'versions.stable' : 'versions.stableOnApproval')}
+          </p>
+        )}
       </div>
       <div className="min-w-0 space-y-3">
         {version.changelog && <p className="text-sm whitespace-pre-wrap">{version.changelog}</p>}
         <p className="font-mono text-xs break-all text-muted-foreground">
           {version.filename}
           {version.size !== undefined &&
-            ` · ${new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 2 }).format(version.size / 1024 ** 2)}`}
+            ` · ${formatSize(version.size, i18n.language)}`}
         </p>
         {version.sha256 && (
           <p className="font-mono text-xs break-all text-muted-foreground">
@@ -97,6 +93,11 @@ export function VersionRow({ version }: { version: Version }) {
                   {t(`versions.action.${action}`)}
                 </Button>
               ))}
+              {(version.status === 'approved' || version.stable) && (
+                <Button size="sm" variant="outline" disabled={stable.isPending} onClick={() => stable.mutate(!version.stable)}>
+                  {t(version.stable ? 'versions.unmarkStable' : 'versions.markStable')}
+                </Button>
+              )}
               <FormDialog
                 title={t('versions.edit')}
                 trigger={<Button size="sm" variant="ghost">{t('common.edit')}</Button>}
