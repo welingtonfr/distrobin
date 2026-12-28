@@ -21,7 +21,6 @@ func (s *Service) LogoUploadURL(ctx context.Context, packageID uuid.UUID) (strin
 	return s.files.UploadURL(ctx, uploadKey(packageID))
 }
 
-// CompleteLogo valida o que foi enviado e grava numa chave que o link de envio não alcança.
 func (s *Service) CompleteLogo(ctx context.Context, packageID uuid.UUID) (Package, error) {
 	current, err := s.store.Find(ctx, packageID)
 	if err != nil {

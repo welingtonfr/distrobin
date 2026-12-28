@@ -88,7 +88,6 @@ func (p *PostgresUsers) touch(ctx context.Context, query string, userID uuid.UUI
 	return nil
 }
 
-// where é sempre uma constante deste arquivo; o valor vai como parâmetro.
 func (p *PostgresUsers) findOne(ctx context.Context, where string, value any) (User, error) {
 	var u User
 	err := p.pool.QueryRow(ctx,

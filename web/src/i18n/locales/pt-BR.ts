@@ -152,6 +152,8 @@ export const ptBR: typeof en = {
     back: 'Todos os pacotes',
   },
   versions: {
+    tag: 'Tag',
+    changelog: 'Changelog',
     main: 'Principal',
     stable: 'Estável',
     latestApproved: 'Última aprovada',
@@ -201,6 +203,7 @@ export const ptBR: typeof en = {
     },
   },
   publishKeys: {
+    secret: 'Chave',
     title: 'Chaves de publicação',
     new: 'Nova chave',
     created: 'Chave criada',

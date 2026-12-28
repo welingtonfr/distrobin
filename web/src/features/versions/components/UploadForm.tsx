@@ -45,7 +45,7 @@ export function UploadForm({ packageId }: { packageId: string }) {
       onSubmit={upload.mutateAsync}
     >
       <Field
-        label="Tag"
+        label={t("versions.tag")}
         name="tag"
         placeholder="1.0.0"
         maxLength={50}
@@ -82,7 +82,7 @@ export function UploadForm({ packageId }: { packageId: string }) {
         </Select>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="changelog">Changelog</Label>
+        <Label htmlFor="changelog">{t("versions.changelog")}</Label>
         <Textarea id="changelog" name="changelog" maxLength={10000} />
       </div>
       <Field label={t("versions.file")} name="file" type="file" required />

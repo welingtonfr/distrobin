@@ -1,12 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import i18n from '@/i18n'
-import { api } from '@/shared/api'
+import { api, apiPath } from '@/shared/api'
 
 export type Status = 'uploading' | 'waiting' | 'approved' | 'refused' | 'expired'
 export const platforms = { linux: 'Linux', windows: 'Windows', macos: 'macOS', android: 'Android', ios: 'iOS' }
 export type Platform = keyof typeof platforms
 export const architectures = ['universal', 'x64', 'arm64'] as const
-export type Arch = (typeof architectures)[number]
+type Arch = (typeof architectures)[number]
 export type Version = {
   id: string
   tag: string
@@ -18,8 +18,6 @@ export type Version = {
   signature?: string
   filename: string
   changelog: string
-  uploadedBy: string
-  packageId: string
   status: Status
   stable: boolean
   next?: Status[]
@@ -27,7 +25,7 @@ export type Version = {
 
 export type Highlight = Pick<Version, 'id' | 'tag' | 'platform' | 'arch' | 'format' | 'size' | 'changelog' | 'stable'>
 
-export const downloadUrl = (versionId: string) => `/api/versions/${versionId}/download`
+export const downloadUrl = (versionId: string) => apiPath(`versions/${versionId}/download`)
 
 export const setStatus = (versionId: string, status: Status) => api.patch(`versions/${versionId}/status`, { json: { status } })
 
@@ -47,7 +45,7 @@ export const formatSize = (bytes: number, language: string) =>
 
 export async function shareLink(versionId: string) {
   const share = await api.post(`versions/${versionId}/share`).json<Share>()
-  return { url: `${location.origin}/api/share/${share.code}`, expiresAt: new Date(share.expiresAt) }
+  return { url: location.origin + apiPath(`share/${share.code}`), expiresAt: new Date(share.expiresAt) }
 }
 
 type VersionPage = { items: Version[]; next?: string }

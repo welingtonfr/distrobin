@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { isSuperadmin, type Role, type User } from '@/features/auth/api'
 import { api } from '@/shared/api'
 
-export type UserPage = { items: User[]; total: number; page: number; pageSize: number }
+type UserPage = { items: User[]; total: number; page: number; pageSize: number }
 
 const roles: Role[] = ['guest', 'tester', 'admin', 'superadmin']
 

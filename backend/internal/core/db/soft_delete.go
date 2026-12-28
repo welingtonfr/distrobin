@@ -8,10 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Os nomes de tabela e coluna precisam ser constantes do código: entram direto no SQL.
 func SoftDeleteParent(ctx context.Context, pool *pgxpool.Pool, table, childTable, childColumn string, id uuid.UUID, notFound, inUse error) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		// trava o pai: quem for criar um filho (FOR SHARE) espera esta transação
 		tag, err := tx.Exec(ctx, `SELECT 1 FROM `+table+` WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, id)
 		if err != nil {
 			return err

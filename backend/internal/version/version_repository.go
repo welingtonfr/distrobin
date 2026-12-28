@@ -28,7 +28,6 @@ const selectVersion = `SELECT id, tag, platform, filename, changelog, storage_pa
 const visible = `package_id = $1 AND deleted_at IS NULL AND (NOT $2 OR status = 'approved')`
 
 func (s *PostgresStore) List(ctx context.Context, packageID uuid.UUID, onlyApproved bool, before string, limit int) ([]Version, error) {
-	// ids são UUIDv7, então ordenar por id é ordenar por data
 	rows, err := s.pool.Query(ctx,
 		selectVersion+` WHERE `+visible+` AND tag IN (
 			SELECT tag FROM versions WHERE `+visible+` GROUP BY tag

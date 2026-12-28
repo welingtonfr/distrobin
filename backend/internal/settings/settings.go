@@ -7,7 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// Settings: campo vazio significa "usar o padrão do front".
 type Settings struct {
 	Name      string    `json:"name"`
 	Color     string    `json:"color"`

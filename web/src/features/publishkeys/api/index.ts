@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/shared/api'
 
-export type PublishKey = {
+type PublishKey = {
   id: string
   name: string
   autoApprove: boolean

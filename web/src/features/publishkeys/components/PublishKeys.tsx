@@ -58,7 +58,7 @@ export function PublishKeys({ packageId }: { packageId: string }) {
       {secret && (
         <div role="status" className="my-3 space-y-2 border-2 border-primary p-3">
           <p className="text-sm font-medium">{t('publishKeys.copyNow')}</p>
-          <Input readOnly value={secret} aria-label="Key" className="font-mono" onFocus={(e) => e.target.select()} />
+          <Input readOnly value={secret} aria-label={t('publishKeys.secret')} className="font-mono" onFocus={(e) => e.target.select()} />
           <Button variant="ghost" size="sm" onClick={() => setSecret('')}>{t('publishKeys.copied')}</Button>
         </div>
       )}

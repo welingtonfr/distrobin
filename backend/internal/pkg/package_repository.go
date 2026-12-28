@@ -23,7 +23,6 @@ const selectPackage = `SELECT id, name, category_id, created_at, updated_at, COA
 	COALESCE((SELECT tag FROM versions WHERE package_id = packages.id AND deleted_at IS NULL AND status = 'approved' ORDER BY id DESC LIMIT 1), '')
 	FROM packages`
 
-// shortcut: lista sem paginação, paginar se passar de algumas centenas
 func (s *PostgresStore) List(ctx context.Context) ([]Package, error) {
 	rows, err := s.pool.Query(ctx, selectPackage+` WHERE deleted_at IS NULL ORDER BY name`)
 	if err != nil {
@@ -44,7 +43,6 @@ func (s *PostgresStore) Find(ctx context.Context, packageID uuid.UUID) (Package,
 	return p, err
 }
 
-// liveCategory trava a categoria para ela não ser apagada durante a escrita
 const liveCategory = `SELECT id FROM categories WHERE id = $3::uuid AND deleted_at IS NULL FOR SHARE`
 
 const categoryAllowed = `($3::uuid IS NULL OR EXISTS (SELECT 1 FROM c))`

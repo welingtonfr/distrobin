@@ -17,8 +17,8 @@ import {
   type Status,
   type Version,
 } from '../api'
-import { useShare } from '../hooks/useShare'
 import { PlatformIcon } from './PlatformIcon'
+import { ShareButton } from './ShareButton'
 
 const statusColor: Record<Status, string> = {
   uploading: 'bg-muted-foreground',
@@ -42,7 +42,6 @@ export function VersionRow({ version }: { version: Version }) {
   const edit = useAction((data: FormData) => editVersion(version.id, data), t('versions.saved'))
   const remove = useAction(() => deleteVersion(version.id), t('versions.deleted'))
   const stable = useAction((next: boolean) => setStable(version.id, next), t('versions.stableUpdated'))
-  const share = useShare(version.id)
 
   return (
     <article className="grid gap-4 border-b py-6 sm:grid-cols-[12rem_1fr]">
@@ -86,9 +85,7 @@ export function VersionRow({ version }: { version: Version }) {
             </Button>
           )}
           {version.status !== 'uploading' && (
-            <Button size="sm" variant="outline" disabled={share.isPending} onClick={() => share.mutate()}>
-              {t('versions.share')}
-            </Button>
+            <ShareButton versionId={version.id} variant="outline" />
           )}
           {canTest(user) && (
             <>
@@ -118,9 +115,9 @@ export function VersionRow({ version }: { version: Version }) {
                 pending={edit.isPending}
                 onSubmit={edit.mutateAsync}
               >
-                <Field label="Tag" name="tag" defaultValue={version.tag} maxLength={50} required />
+                <Field label={t('versions.tag')} name="tag" defaultValue={version.tag} maxLength={50} required />
                 <div className="space-y-2">
-                  <Label htmlFor="changelog">Changelog</Label>
+                  <Label htmlFor="changelog">{t('versions.changelog')}</Label>
                   <Textarea id="changelog" name="changelog" defaultValue={version.changelog} maxLength={10000} />
                 </div>
               </FormDialog>

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { api, uploadImage } from '@/shared/api'
+import { api, uploadImage, apiPath } from '@/shared/api'
 
 export type Settings = { name: string; color: string; hasLogo: boolean; updatedAt: string }
 
 export const defaultBrandName = 'distrobin'
 
-export const brandLogoUrl = (settings: Settings) => `/api/settings/logo?v=${encodeURIComponent(settings.updatedAt)}`
+export const brandLogoUrl = (settings: Settings) => apiPath(`settings/logo?v=${encodeURIComponent(settings.updatedAt)}`)
 
 export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: () => api.get('settings').json<Settings>() })
