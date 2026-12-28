@@ -35,6 +35,7 @@ Self-hosted, white-label distribution of app binaries. Publish versions of your 
 - [A download overview](docs/versions.md#overview-and-stable-versions) per platform, with a stable version you choose
 - [Direct uploads and downloads](docs/configuration.md#file-storage) to AWS S3, Cloudflare R2 or compatible storage
 - [Publishing from CI](docs/publishing.md) with per-package keys and a GitHub Action
+- [Embedding in another system](docs/embedding.md) with an iframe and signed access
 - [Update checks for your apps](docs/app-updates.md), with signed downloads
 - [Users and roles](docs/users-and-roles.md)
 - [Rate limits and caching](docs/abuse-protection.md)

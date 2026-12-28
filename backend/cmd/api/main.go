@@ -60,7 +60,11 @@ func main() {
 
 	var handler http.Handler = mux
 	if dir := os.Getenv("STATIC_DIR"); dir != "" {
-		handler = withWeb(mux, dir)
+		embedders, err := embedOrigins(os.Getenv("EMBED_ORIGINS"))
+		if err != nil {
+			log.Fatalf("EMBED_ORIGINS: %v", err)
+		}
+		handler = withWeb(mux, dir, embedders)
 	}
 
 	port := cmp.Or(os.Getenv("PORT"), "8080")

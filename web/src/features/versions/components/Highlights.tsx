@@ -14,11 +14,11 @@ function visitorPlatform(): Platform | undefined {
   if (/linux/i.test(agent)) return 'linux'
 }
 
-const slot = (v: Version) => `${v.platform}/${v.arch}/${v.format ?? ''}`
+const slot = (v: Highlight) => `${v.platform}/${v.arch}/${v.format ?? ''}`
 
-const newestFirst = (a: Version, b: Version) => Number(b.stable) - Number(a.stable) || b.id.localeCompare(a.id)
+const newestFirst = (a: Highlight, b: Highlight) => Number(b.stable) - Number(a.stable) || b.id.localeCompare(a.id)
 
-function byPlatform(versions: Version[], preferred?: Platform) {
+function byPlatform(versions: Highlight[], preferred?: Platform) {
   return (Object.keys(platforms) as Platform[])
     .map((platform) => ({ platform, builds: versions.filter((v) => v.platform === platform).sort(newestFirst) }))
     .filter((group) => group.builds.length > 0)
@@ -36,9 +36,22 @@ function Channel({ stable }: { stable: boolean }) {
   )
 }
 
-function Build({ version, headline, newer }: { version: Version; headline: string; newer?: Version }) {
+export type Highlight = Pick<Version, 'id' | 'tag' | 'platform' | 'arch' | 'format' | 'size' | 'changelog' | 'stable'>
+
+type Links = { download: (id: string) => string; shareable?: boolean }
+
+function ShareButton({ versionId }: { versionId: string }) {
+  const { t } = useTranslation()
+  const share = useShare(versionId)
+  return (
+    <Button size="sm" variant="ghost" disabled={share.isPending} onClick={() => share.mutate()}>
+      {t('versions.share')}
+    </Button>
+  )
+}
+
+function Build({ version, headline, newer, download, shareable }: Links & { version: Highlight; headline: string; newer?: Highlight }) {
   const { t, i18n } = useTranslation()
-  const share = useShare(version.id)
   const details = [
     version.arch === 'universal' ? t('versions.universal') : version.arch,
     version.format,
@@ -56,16 +69,14 @@ function Build({ version, headline, newer }: { version: Version; headline: strin
           </p>
         )}
       </div>
-      <Button size="sm" variant="ghost" disabled={share.isPending} onClick={() => share.mutate()}>
-        {t('versions.share')}
-      </Button>
+      {shareable && <ShareButton versionId={version.id} />}
       <Button size="sm" asChild>
-        <a href={`/api/versions/${version.id}/download`}>{t('versions.download')}</a>
+        <a href={download(version.id)}>{t('versions.download')}</a>
       </Button>
       {newer && (
         <p className="flex w-full flex-wrap items-center gap-2 bg-muted px-3 py-2 font-mono text-xs">
           <span className="mr-auto break-all">{t('versions.newer', { tag: newer.tag })}</span>
-          <a className="text-primary uppercase underline-offset-4 hover:underline" href={`/api/versions/${newer.id}/download`}>
+          <a className="text-primary uppercase underline-offset-4 hover:underline" href={download(newer.id)}>
             {t('versions.download')}
           </a>
         </p>
@@ -74,10 +85,10 @@ function Build({ version, headline, newer }: { version: Version; headline: strin
   )
 }
 
-function PlatformCard({ platform, builds, featured }: { platform: Platform; builds: Version[]; featured: boolean }) {
+function PlatformCard({ platform, builds, featured, ...links }: Links & { platform: Platform; builds: Highlight[]; featured: boolean }) {
   const { t } = useTranslation()
   const primary = builds.filter((v) => builds.find((other) => slot(other) === slot(v)) === v)
-  const newerThan = (v: Version) => builds.find((other) => slot(other) === slot(v) && other.id > v.id)
+  const newerThan = (v: Highlight) => builds.find((other) => slot(other) === slot(v) && other.id > v.id)
   const [head] = primary
 
   return (
@@ -109,27 +120,34 @@ function PlatformCard({ platform, builds, featured }: { platform: Platform; buil
       )}
       <ul className="mt-auto space-y-3">
         {primary.map((v) => (
-          <Build key={v.id} version={v} headline={head.tag} newer={newerThan(v)} />
+          <Build key={v.id} version={v} headline={head.tag} newer={newerThan(v)} {...links} />
         ))}
       </ul>
     </article>
   )
 }
 
-export function Highlights({ packageId }: { packageId: string }) {
+export function HighlightCards({ versions, ...links }: Links & { versions: Highlight[] }) {
   const { t } = useTranslation()
-  const highlights = useHighlights(packageId)
   const preferred = visitorPlatform()
 
-  if (highlights.isPending) return <p className="py-6 text-muted-foreground">{t('common.loading')}</p>
-  if (highlights.isError) return <p className="py-6 text-destructive">{errorMessage(highlights.error)}</p>
-  if (highlights.data.length === 0) return <p className="py-6 text-muted-foreground">{t('versions.noApproved')}</p>
+  if (versions.length === 0) return <p className="py-6 text-muted-foreground">{t('versions.noApproved')}</p>
 
   return (
     <div className="grid gap-4 pt-6 md:grid-cols-2">
-      {byPlatform(highlights.data, preferred).map((group) => (
-        <PlatformCard key={group.platform} {...group} featured={group.platform === preferred} />
+      {byPlatform(versions, preferred).map((group) => (
+        <PlatformCard key={group.platform} {...group} {...links} featured={group.platform === preferred} />
       ))}
     </div>
   )
+}
+
+export function Highlights({ packageId }: { packageId: string }) {
+  const { t } = useTranslation()
+  const highlights = useHighlights(packageId)
+
+  if (highlights.isPending) return <p className="py-6 text-muted-foreground">{t('common.loading')}</p>
+  if (highlights.isError) return <p className="py-6 text-destructive">{errorMessage(highlights.error)}</p>
+
+  return <HighlightCards versions={highlights.data} download={(id) => `/api/versions/${id}/download`} shareable />
 }

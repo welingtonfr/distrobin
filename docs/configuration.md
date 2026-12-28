@@ -18,6 +18,8 @@ The API is configured with environment variables. With Compose they come from `b
 | `UPDATE_CACHE_TTL` | no | `5m` | How long [update checks](app-updates.md) are cached, such as `30s` or `10m`. `0` turns the cache off |
 | `STATIC_DIR` | no | | Folder with the built web interface. When set, the API serves it and moves its own routes under `/api`. The [single image](deployment.md) sets it |
 | `CLIENT_IP_HEADER` | no | | Header with the real client address, set by your reverse proxy. See [Abuse protection](abuse-protection.md) |
+| `EMBED_SECRET` | no | | Signs the tokens of [embedded pages](embedding.md). At least 32 characters. Empty turns embedding off |
+| `EMBED_ORIGINS` | no | | Origins allowed to show the embedded pages in an iframe |
 
 ## Database container and first account
 
